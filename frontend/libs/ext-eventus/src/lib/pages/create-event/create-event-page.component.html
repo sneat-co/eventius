@@ -1,0 +1,66 @@
+<ion-header>
+  <ion-toolbar>
+    <ion-buttons slot="start">
+      <ion-back-button defaultHref="/"></ion-back-button>
+    </ion-buttons>
+    <ion-title>New event</ion-title>
+  </ion-toolbar>
+</ion-header>
+
+<ion-content class="ion-padding">
+  <ion-list>
+    <ion-item>
+      <ion-input
+        label="Title"
+        labelPlacement="stacked"
+        placeholder="Sophie's 10th Birthday"
+        [(ngModel)]="title"
+        required
+      ></ion-input>
+    </ion-item>
+
+    <ion-item>
+      <ion-input
+        label="Location"
+        labelPlacement="stacked"
+        placeholder="123 Main St"
+        [(ngModel)]="location"
+        required
+      ></ion-input>
+    </ion-item>
+
+    <ion-item>
+      <ion-textarea
+        label="Description"
+        labelPlacement="stacked"
+        placeholder="Optional details"
+        [(ngModel)]="description"
+        [autoGrow]="true"
+      ></ion-textarea>
+    </ion-item>
+  </ion-list>
+
+  <ion-list>
+    <ion-item lines="none">
+      <ion-note>Date &amp; time</ion-note>
+    </ion-item>
+    <ion-datetime
+      aria-label="Event date and time"
+      [(ngModel)]="start"
+      presentation="date-time"
+    ></ion-datetime>
+  </ion-list>
+
+  @if (error()) {
+    <ion-note color="danger" class="ion-padding-start">{{ error() }}</ion-note>
+  }
+
+  <ion-button
+    expand="block"
+    class="ion-margin-top"
+    [disabled]="!canSubmit"
+    (click)="submit()"
+  >
+    Create event
+  </ion-button>
+</ion-content>

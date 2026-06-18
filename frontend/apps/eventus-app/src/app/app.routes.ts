@@ -1,10 +1,10 @@
 import { Route } from '@angular/router';
+import { eventusRoutes } from '@sneat/extension-eventus';
 
 export const appRoutes: Route[] = [
   {
-    // Placeholder landing page. Real Eventus routes (events, invitations,
-    // RSVP) will be added — likely under space-scoped paths, mirroring
-    // sneat-app — once the domain is built.
+    // Landing page. Space-scoped Eventus routes (events, and later invitations,
+    // RSVP) are contributed by the ext-eventus library below.
     path: '',
     pathMatch: 'full',
     loadComponent: () =>
@@ -12,4 +12,5 @@ export const appRoutes: Route[] = [
         (m) => m.EventusHomePageComponent,
       ),
   },
+  ...eventusRoutes,
 ];
