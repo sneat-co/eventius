@@ -26,6 +26,7 @@ type Handler struct {
 	rsvps         RsvpStore
 	membership    Membership
 	identity      UserIdentity
+	enricher      GraphEnricher
 	now           Clock
 	newID         IDGen
 	publicBaseURL string
@@ -38,7 +39,7 @@ const defaultPublicBaseURL = "https://eventus.sneat.app"
 // NewHandler builds a Handler. now and newID may be nil, in which case
 // production defaults (wall clock, random hex id) are used. publicBaseURL may
 // be empty, in which case defaultPublicBaseURL is used.
-func NewHandler(store EventStore, invitations InvitationStore, slots SlotStore, links LinkStore, rsvps RsvpStore, membership Membership, identity UserIdentity, now Clock, newID IDGen, publicBaseURL string) *Handler {
+func NewHandler(store EventStore, invitations InvitationStore, slots SlotStore, links LinkStore, rsvps RsvpStore, membership Membership, identity UserIdentity, enricher GraphEnricher, now Clock, newID IDGen, publicBaseURL string) *Handler {
 	if now == nil {
 		now = time.Now
 	}
@@ -48,7 +49,7 @@ func NewHandler(store EventStore, invitations InvitationStore, slots SlotStore, 
 	if publicBaseURL == "" {
 		publicBaseURL = defaultPublicBaseURL
 	}
-	return &Handler{store: store, invitations: invitations, slots: slots, links: links, rsvps: rsvps, membership: membership, identity: identity, now: now, newID: newID, publicBaseURL: publicBaseURL}
+	return &Handler{store: store, invitations: invitations, slots: slots, links: links, rsvps: rsvps, membership: membership, identity: identity, enricher: enricher, now: now, newID: newID, publicBaseURL: publicBaseURL}
 }
 
 func randomID() string {

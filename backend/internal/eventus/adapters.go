@@ -34,3 +34,24 @@ func (unauthenticatedIdentity) UserID(_ context.Context, _ string) (string, bool
 
 // NewIdentityTODO returns the placeholder UserIdentity adapter.
 func NewIdentityTODO() UserIdentity { return unauthenticatedIdentity{} }
+
+// noopGraphEnricher is a placeholder GraphEnricher adapter that records nothing.
+//
+// TODO(eventus-mvp): replace with a real adapter that calls
+// linkage.UpdateRelatedAndIDsOfSpaceItem (github.com/sneat-co/sneat-core-modules/linkage)
+// with a RelationshipItemRolesCommand carrying RoleAttendee (and its registered
+// opposite RoleHost) to add the host↔responder event-attendance edge. The live
+// linkage/identity stack is deferred — the same way membership and bearer-token
+// identity are deferred behind their ports — so this fresh module does not pull
+// the whole linkage stack before the persistence slice is proven. The handler
+// already consults the GraphEnricher port, so swapping the adapter is the only
+// remaining work.
+type noopGraphEnricher struct{}
+
+func (noopGraphEnricher) RecordAttendance(_ context.Context, _, _, _ string) error {
+	return nil
+}
+
+// NewGraphEnricherTODO returns the placeholder GraphEnricher adapter. It records
+// no attendance edge until the real linkage-backed adapter is wired in.
+func NewGraphEnricherTODO() GraphEnricher { return noopGraphEnricher{} }

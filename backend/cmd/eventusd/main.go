@@ -36,6 +36,7 @@ func main() {
 		eventus.NewDalgoRsvpStore(db),
 		eventus.NewMembershipTODO(),
 		eventus.NewIdentityTODO(),
+		eventus.NewGraphEnricherTODO(),
 		nil,                                  // default wall clock
 		nil,                                  // default random id generator
 		os.Getenv("EVENTUS_PUBLIC_BASE_URL"), // empty => default https://eventus.sneat.app

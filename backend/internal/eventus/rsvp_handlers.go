@@ -3,6 +3,7 @@ package eventus
 import (
 	"encoding/json"
 	"errors"
+	"log"
 	"net/http"
 	"strings"
 )
@@ -78,7 +79,7 @@ func (h *Handler) submitRsvp(w http.ResponseWriter, r *http.Request) {
 
 	// viaAccount is true only when a valid bearer identity is present. An absent
 	// or invalid token is allowed (anonymous) and yields false — never rejected.
-	_, viaAccount := h.caller(r)
+	responderUserID, viaAccount := h.caller(r)
 
 	// Key an invitee-link RSVP deterministically by its invitation so one current
 	// RSVP exists per invitation (a re-submit replaces it); an open-link RSVP gets
@@ -107,6 +108,18 @@ func (h *Handler) submitRsvp(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusInternalServerError, "internal", "failed to persist rsvp")
 		return
 	}
+
+	// Account path only: enrich the relationship graph with a host↔responder
+	// event-attendance edge. The anonymous path (no bearer identity) never does
+	// this. Enrichment is best-effort — the RSVP is already persisted, so an
+	// enrichment failure is logged and ignored rather than failing the RSVP.
+	// This adds a graph edge only; it NEVER grants space membership.
+	if viaAccount {
+		if err := h.enricher.RecordAttendance(r.Context(), link.SpaceID, link.EventID, responderUserID); err != nil {
+			log.Printf("eventus: failed to record attendance edge for event %q responder %q: %v", link.EventID, responderUserID, err)
+		}
+	}
+
 	writeJSON(w, http.StatusCreated, rsvp)
 }
 
