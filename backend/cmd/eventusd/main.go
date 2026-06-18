@@ -33,6 +33,7 @@ func main() {
 		eventus.NewDalgoInvitationStore(db),
 		eventus.NewDalgoSlotStore(db),
 		eventus.NewDalgoLinkStore(db),
+		eventus.NewDalgoRsvpStore(db),
 		eventus.NewMembershipTODO(),
 		eventus.NewIdentityTODO(),
 		nil,                                  // default wall clock
