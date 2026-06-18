@@ -21,6 +21,7 @@ type IDGen func() string
 type Handler struct {
 	store       EventStore
 	invitations InvitationStore
+	slots       SlotStore
 	membership  Membership
 	identity    UserIdentity
 	now         Clock
@@ -29,14 +30,14 @@ type Handler struct {
 
 // NewHandler builds a Handler. now and newID may be nil, in which case
 // production defaults (wall clock, random hex id) are used.
-func NewHandler(store EventStore, invitations InvitationStore, membership Membership, identity UserIdentity, now Clock, newID IDGen) *Handler {
+func NewHandler(store EventStore, invitations InvitationStore, slots SlotStore, membership Membership, identity UserIdentity, now Clock, newID IDGen) *Handler {
 	if now == nil {
 		now = time.Now
 	}
 	if newID == nil {
 		newID = randomID
 	}
-	return &Handler{store: store, invitations: invitations, membership: membership, identity: identity, now: now, newID: newID}
+	return &Handler{store: store, invitations: invitations, slots: slots, membership: membership, identity: identity, now: now, newID: newID}
 }
 
 func randomID() string {
@@ -53,6 +54,10 @@ func (h *Handler) Register(mux *http.ServeMux) {
 	mux.HandleFunc("POST /api4eventus/spaces/{spaceID}/events/{eventID}/cancel", h.cancelEvent)
 	mux.HandleFunc("POST /api4eventus/spaces/{spaceID}/events/{eventID}/invitations", h.addInvitee)
 	mux.HandleFunc("GET /api4eventus/spaces/{spaceID}/events/{eventID}/invitations", h.listInvitations)
+	mux.HandleFunc("POST /api4eventus/spaces/{spaceID}/events/{eventID}/slots", h.defineSlot)
+	mux.HandleFunc("GET /api4eventus/spaces/{spaceID}/events/{eventID}/slots", h.listSlots)
+	mux.HandleFunc("POST /api4eventus/spaces/{spaceID}/events/{eventID}/slots/{slotID}/claim", h.claimSlot)
+	mux.HandleFunc("POST /api4eventus/spaces/{spaceID}/events/{eventID}/slots/{slotID}/release", h.releaseSlot)
 }
 
 // --- request bodies (match the wire contract) ---
@@ -306,6 +311,163 @@ func (h *Handler) listInvitations(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	writeJSON(w, http.StatusOK, invitations)
+}
+
+// --- bring-along slots ---
+
+type defineSlotRequest struct {
+	Label string `json:"label"`
+	Note  string `json:"note,omitempty"`
+}
+
+type claimSlotRequest struct {
+	Ref   string `json:"ref"`
+	Label string `json:"label"`
+}
+
+type releaseSlotRequest struct {
+	Ref string `json:"ref"`
+}
+
+// defineSlot adds a bring-along slot to the event. Host-only.
+func (h *Handler) defineSlot(w http.ResponseWriter, r *http.Request) {
+	spaceID := r.PathValue("spaceID")
+	eventID := r.PathValue("eventID")
+
+	if _, ok := h.loadForHostMutation(w, r, spaceID, eventID); !ok {
+		return
+	}
+
+	var body defineSlotRequest
+	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+		writeError(w, http.StatusBadRequest, "bad_request", "invalid JSON body")
+		return
+	}
+	if strings.TrimSpace(body.Label) == "" {
+		writeError(w, http.StatusBadRequest, "bad_request", "label is required")
+		return
+	}
+
+	slot := BringAlongSlot{
+		ID:        h.newID(),
+		Label:     body.Label,
+		Note:      body.Note,
+		CreatedAt: h.now().UTC(),
+	}
+	if err := h.slots.Create(r.Context(), spaceID, eventID, slot); err != nil {
+		writeError(w, http.StatusInternalServerError, "internal", "failed to persist slot")
+		return
+	}
+	writeJSON(w, http.StatusCreated, slot)
+}
+
+// listSlots returns the event's slots (open and claimed). Space member.
+func (h *Handler) listSlots(w http.ResponseWriter, r *http.Request) {
+	spaceID := r.PathValue("spaceID")
+	eventID := r.PathValue("eventID")
+
+	if !h.requireMember(w, r, spaceID) {
+		return
+	}
+
+	slots, err := h.slots.ListByEvent(r.Context(), spaceID, eventID)
+	if err != nil {
+		writeError(w, http.StatusInternalServerError, "internal", "failed to list slots")
+		return
+	}
+	writeJSON(w, http.StatusOK, slots)
+}
+
+// claimSlot claims an open slot for the requesting claimant. If the slot is
+// already claimed it returns 409 and the existing claimant is unchanged.
+func (h *Handler) claimSlot(w http.ResponseWriter, r *http.Request) {
+	spaceID := r.PathValue("spaceID")
+	eventID := r.PathValue("eventID")
+	slotID := r.PathValue("slotID")
+
+	if !h.requireMember(w, r, spaceID) {
+		return
+	}
+
+	var body claimSlotRequest
+	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+		writeError(w, http.StatusBadRequest, "bad_request", "invalid JSON body")
+		return
+	}
+	if strings.TrimSpace(body.Ref) == "" || strings.TrimSpace(body.Label) == "" {
+		writeError(w, http.StatusBadRequest, "bad_request", "ref and label are required")
+		return
+	}
+
+	slot, err := h.slots.Claim(r.Context(), spaceID, eventID, slotID, SlotClaimant{Ref: body.Ref, Label: body.Label})
+	switch {
+	case errors.Is(err, ErrSlotNotFound):
+		writeError(w, http.StatusNotFound, "not_found", "slot not found")
+		return
+	case errors.Is(err, ErrAlreadyClaimed):
+		writeError(w, http.StatusConflict, "conflict", "slot is already claimed")
+		return
+	case err != nil:
+		writeError(w, http.StatusInternalServerError, "internal", "failed to claim slot")
+		return
+	}
+	writeJSON(w, http.StatusOK, slot)
+}
+
+// releaseSlot returns a claimed slot to open. Only the claiming ref may release;
+// a mismatch (or an unclaimed slot) is rejected with 403.
+func (h *Handler) releaseSlot(w http.ResponseWriter, r *http.Request) {
+	spaceID := r.PathValue("spaceID")
+	eventID := r.PathValue("eventID")
+	slotID := r.PathValue("slotID")
+
+	if !h.requireMember(w, r, spaceID) {
+		return
+	}
+
+	var body releaseSlotRequest
+	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+		writeError(w, http.StatusBadRequest, "bad_request", "invalid JSON body")
+		return
+	}
+	if strings.TrimSpace(body.Ref) == "" {
+		writeError(w, http.StatusBadRequest, "bad_request", "ref is required")
+		return
+	}
+
+	slot, err := h.slots.Release(r.Context(), spaceID, eventID, slotID, body.Ref)
+	switch {
+	case errors.Is(err, ErrSlotNotFound):
+		writeError(w, http.StatusNotFound, "not_found", "slot not found")
+		return
+	case errors.Is(err, ErrNotClaimant):
+		writeError(w, http.StatusForbidden, "forbidden", "only the claiming ref may release this slot")
+		return
+	case err != nil:
+		writeError(w, http.StatusInternalServerError, "internal", "failed to release slot")
+		return
+	}
+	writeJSON(w, http.StatusOK, slot)
+}
+
+// requireMember authenticates the caller and enforces space membership. On any
+// failure it writes the error response and returns false.
+func (h *Handler) requireMember(w http.ResponseWriter, r *http.Request, spaceID string) bool {
+	userID, ok := h.caller(r)
+	if !ok {
+		writeError(w, http.StatusUnauthorized, "unauthorized", "missing or invalid bearer token")
+		return false
+	}
+	member, err := h.membership.IsMember(r.Context(), userID, spaceID)
+	if err != nil {
+		writeError(w, http.StatusInternalServerError, "internal", "membership check failed")
+		return false
+	}
+	if !member {
+		writeError(w, http.StatusForbidden, "forbidden", "caller is not a member of the space")
+		return false
+	}
+	return true
 }
 
 // loadForHostMutation authenticates the caller, loads the event, and enforces

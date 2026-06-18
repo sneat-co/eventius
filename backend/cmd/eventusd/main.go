@@ -31,6 +31,7 @@ func main() {
 	events := eventus.NewHandler(
 		eventus.NewDalgoStore(db),
 		eventus.NewDalgoInvitationStore(db),
+		eventus.NewDalgoSlotStore(db),
 		eventus.NewMembershipTODO(),
 		eventus.NewIdentityTODO(),
 		nil, // default wall clock
