@@ -1,0 +1,22 @@
+@use 'sass:meta';
+
+/*
+ * App Global CSS — Ionic core styles. (Sneat component styles are added once
+ * the app starts consuming the shared Sneat UI; not needed for the scaffold.)
+ */
+
+/* Core CSS required for Ionic components to work properly */
+@include meta.load-css('@ionic/angular/css/core.css');
+
+/* Basic CSS for apps built with Ionic */
+@include meta.load-css('@ionic/angular/css/normalize.css');
+@include meta.load-css('@ionic/angular/css/structure.css');
+@include meta.load-css('@ionic/angular/css/typography.css');
+@include meta.load-css('@ionic/angular/css/display.css');
+
+/* Optional CSS utils */
+@include meta.load-css('@ionic/angular/css/padding.css');
+@include meta.load-css('@ionic/angular/css/float-elements.css');
+@include meta.load-css('@ionic/angular/css/text-alignment.css');
+@include meta.load-css('@ionic/angular/css/text-transformation.css');
+@include meta.load-css('@ionic/angular/css/flex-utils.css');

@@ -1,0 +1,47 @@
+// Post-deploy smoke test: fail the deploy if the live site is wired to the
+// Firebase emulator instead of production. Catches the "127.0.0.1 refused to
+// connect" class of bug (a dev/emulator bundle shipped to prod) before users do.
+//
+// Usage: node scripts/post-deploy-smoke.mjs [url]
+//   url defaults to https://eventus-app.web.app
+import { chromium } from '@playwright/test';
+
+const url = process.argv[2] || 'https://eventus-app.web.app';
+
+const browser = await chromium.launch();
+const page = await browser.newPage();
+
+const emulatorHits = [];
+page.on('request', (r) => {
+  if (/127\.0\.0\.1|:9099|:8080|localhost/.test(r.url())) {
+    emulatorHits.push(r.url().slice(0, 80));
+  }
+});
+const consoleErrors = [];
+page.on('console', (m) => {
+  if (m.type() === 'error') consoleErrors.push(m.text());
+});
+
+console.log(`Smoke: loading ${url}`);
+await page.goto(url, { waitUntil: 'domcontentloaded' });
+await page.waitForTimeout(4000);
+
+await browser.close();
+
+const emulatorMisconfig = consoleErrors.some((e) =>
+  /Emulator config present on a non-localhost host/.test(e),
+);
+
+if (emulatorHits.length || emulatorMisconfig) {
+  console.error('❌ SMOKE FAILED: production site is using the Firebase emulator.');
+  if (emulatorHits.length) {
+    console.error('   emulator/localhost requests:');
+    emulatorHits.forEach((u) => console.error('     - ' + u));
+  }
+  if (emulatorMisconfig) {
+    console.error('   init-firebase logged the non-localhost emulator guard.');
+  }
+  process.exit(1);
+}
+
+console.log('✅ SMOKE PASSED: no emulator/localhost traffic; production config active.');
