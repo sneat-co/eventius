@@ -95,6 +95,16 @@ export class EventPageComponent implements OnInit {
     ]);
   }
 
+  protected shareLinks(): void {
+    void this.router.navigate([
+      '/space',
+      this.spaceID(),
+      'events',
+      this.eventID(),
+      'share-links',
+    ]);
+  }
+
   protected bringAlong(): void {
     void this.router.navigate([
       '/space',
