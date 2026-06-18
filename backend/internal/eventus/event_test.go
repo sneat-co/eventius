@@ -46,6 +46,14 @@ func (c *fixedClock) now() time.Time { return c.t }
 
 func newTestServer(t *testing.T, members map[string]bool, clk *fixedClock) (*httptest.Server, eventus.EventStore) {
 	t.Helper()
+	srv, store, _ := newTestServerWithEnricher(t, members, clk)
+	return srv, store
+}
+
+// newTestServerWithEnricher is newTestServer plus the spy GraphEnricher, so a
+// test can assert whether (and how) RecordAttendance was called.
+func newTestServerWithEnricher(t *testing.T, members map[string]bool, clk *fixedClock) (*httptest.Server, eventus.EventStore, *spyEnricher) {
+	t.Helper()
 	db := dalgo2memory.NewDB()
 	store := eventus.NewDalgoStore(db)
 	invitations := eventus.NewDalgoInvitationStore(db)
@@ -53,12 +61,30 @@ func newTestServer(t *testing.T, members map[string]bool, clk *fixedClock) (*htt
 	links := eventus.NewDalgoLinkStore(db)
 	rsvps := eventus.NewDalgoRsvpStore(db)
 	ids := newSeqIDGen()
-	h := eventus.NewHandler(store, invitations, slots, links, rsvps, fakeMembership{members: members}, fakeIdentity{}, clk.now, ids, testPublicBaseURL)
+	enricher := &spyEnricher{}
+	h := eventus.NewHandler(store, invitations, slots, links, rsvps, fakeMembership{members: members}, fakeIdentity{}, enricher, clk.now, ids, testPublicBaseURL)
 	mux := http.NewServeMux()
 	h.Register(mux)
 	srv := httptest.NewServer(mux)
 	t.Cleanup(srv.Close)
-	return srv, store
+	return srv, store, enricher
+}
+
+// spyEnricher records each RecordAttendance call so tests can assert the
+// account path enriches the graph and the anonymous path does not.
+type spyEnricher struct {
+	calls []attendanceCall
+}
+
+type attendanceCall struct {
+	hostSpaceID     string
+	eventID         string
+	responderUserID string
+}
+
+func (s *spyEnricher) RecordAttendance(_ context.Context, hostSpaceID, eventID, responderUserID string) error {
+	s.calls = append(s.calls, attendanceCall{hostSpaceID, eventID, responderUserID})
+	return nil
 }
 
 // newSeqIDGen yields ev1, ev2, ... so tests can address created events.
