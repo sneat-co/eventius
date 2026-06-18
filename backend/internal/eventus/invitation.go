@@ -2,6 +2,7 @@ package eventus
 
 import (
 	"context"
+	"errors"
 	"time"
 )
 
@@ -28,9 +29,15 @@ type Invitation struct {
 	CreatedAt     time.Time   `json:"createdAt"`
 }
 
+// ErrInvitationNotFound is returned by an InvitationStore when no invitation
+// exists at the key.
+var ErrInvitationNotFound = errors.New("invitation not found")
+
 // InvitationStore persists an event's invitations as a child collection of the
 // event, keyed by (spaceID, eventID, invitationID).
 type InvitationStore interface {
 	Create(ctx context.Context, spaceID, eventID string, inv Invitation) error
 	ListByEvent(ctx context.Context, spaceID, eventID string) ([]Invitation, error)
+	// Get returns one invitation; ErrInvitationNotFound if it does not exist.
+	Get(ctx context.Context, spaceID, eventID, invitationID string) (Invitation, error)
 }

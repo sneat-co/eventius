@@ -14,6 +14,10 @@ import (
 	"github.com/sneat-co/eventus/backend/internal/eventus"
 )
 
+// testPublicBaseURL is the deterministic base used to build RSVP link URLs in
+// tests, so link-url assertions don't depend on the production default.
+const testPublicBaseURL = "https://test.eventus.example"
+
 // --- test fakes for the auth/membership ports ---
 
 // fakeMembership treats every (userID, spaceID) pair in members as a member.
@@ -46,8 +50,9 @@ func newTestServer(t *testing.T, members map[string]bool, clk *fixedClock) (*htt
 	store := eventus.NewDalgoStore(db)
 	invitations := eventus.NewDalgoInvitationStore(db)
 	slots := eventus.NewDalgoSlotStore(db)
+	links := eventus.NewDalgoLinkStore(db)
 	ids := newSeqIDGen()
-	h := eventus.NewHandler(store, invitations, slots, fakeMembership{members: members}, fakeIdentity{}, clk.now, ids)
+	h := eventus.NewHandler(store, invitations, slots, links, fakeMembership{members: members}, fakeIdentity{}, clk.now, ids, testPublicBaseURL)
 	mux := http.NewServeMux()
 	h.Register(mux)
 	srv := httptest.NewServer(mux)

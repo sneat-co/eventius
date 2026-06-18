@@ -81,6 +81,27 @@ func (s *dalgoInvitationStore) Create(ctx context.Context, spaceID, eventID stri
 	})
 }
 
+func (s *dalgoInvitationStore) Get(ctx context.Context, spaceID, eventID, invitationID string) (Invitation, error) {
+	var dbo invitationDBO
+	err := s.db.RunReadonlyTransaction(ctx, func(ctx context.Context, tx dal.ReadTransaction) error {
+		rec := dal.NewRecordWithData(invitationKey(spaceID, eventID, invitationID), &dbo)
+		if err := tx.Get(ctx, rec); err != nil {
+			if dal.IsNotFound(err) {
+				return ErrInvitationNotFound
+			}
+			return fmt.Errorf("failed to read invitation: %w", err)
+		}
+		if !rec.Exists() {
+			return ErrInvitationNotFound
+		}
+		return nil
+	})
+	if err != nil {
+		return Invitation{}, err
+	}
+	return dbo.toInvitation(invitationID), nil
+}
+
 func (s *dalgoInvitationStore) ListByEvent(ctx context.Context, spaceID, eventID string) ([]Invitation, error) {
 	q := dal.From(invitationsCollectionRef(spaceID, eventID)).NewQuery().
 		WhereField("spaceID", dal.Equal, spaceID).
