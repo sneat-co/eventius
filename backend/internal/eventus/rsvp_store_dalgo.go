@@ -18,44 +18,50 @@ const rsvpsCollection = "rsvps"
 // (mirrors invitationDBO: Firestore scopes sub-collection queries by the parent
 // path; the in-memory adapter keys collections by name only).
 type rsvpDBO struct {
-	SpaceID      string     `json:"spaceID"`
-	EventID      string     `json:"eventID"`
-	InvitationID string     `json:"invitationID,omitempty"`
-	Status       RsvpStatus `json:"status"`
-	Adults       int32      `json:"adults"`
-	Children     int32      `json:"children"`
-	Dietary      string     `json:"dietary,omitempty"`
-	Comment      string     `json:"comment,omitempty"`
-	ViaAccount   bool       `json:"viaAccount"`
-	SubmittedAt  time.Time  `json:"submittedAt"`
+	SpaceID                  string     `json:"spaceID"`
+	EventID                  string     `json:"eventID"`
+	InvitationID             string     `json:"invitationID,omitempty"`
+	SelfIdentifiedName       string     `json:"selfIdentifiedName,omitempty"`
+	SelfIdentifiedFamilyName string     `json:"selfIdentifiedFamilyName,omitempty"`
+	Status                   RsvpStatus `json:"status"`
+	Adults                   int32      `json:"adults"`
+	Children                 int32      `json:"children"`
+	Dietary                  string     `json:"dietary,omitempty"`
+	Comment                  string     `json:"comment,omitempty"`
+	ViaAccount               bool       `json:"viaAccount"`
+	SubmittedAt              time.Time  `json:"submittedAt"`
 }
 
 func toRsvpDBO(spaceID, eventID string, rsvp Rsvp) rsvpDBO {
 	return rsvpDBO{
-		SpaceID:      spaceID,
-		EventID:      eventID,
-		InvitationID: rsvp.InvitationID,
-		Status:       rsvp.Status,
-		Adults:       rsvp.Adults,
-		Children:     rsvp.Children,
-		Dietary:      rsvp.Dietary,
-		Comment:      rsvp.Comment,
-		ViaAccount:   rsvp.ViaAccount,
-		SubmittedAt:  rsvp.SubmittedAt,
+		SpaceID:                  spaceID,
+		EventID:                  eventID,
+		InvitationID:             rsvp.InvitationID,
+		SelfIdentifiedName:       rsvp.SelfIdentifiedName,
+		SelfIdentifiedFamilyName: rsvp.SelfIdentifiedFamilyName,
+		Status:                   rsvp.Status,
+		Adults:                   rsvp.Adults,
+		Children:                 rsvp.Children,
+		Dietary:                  rsvp.Dietary,
+		Comment:                  rsvp.Comment,
+		ViaAccount:               rsvp.ViaAccount,
+		SubmittedAt:              rsvp.SubmittedAt,
 	}
 }
 
 func (d rsvpDBO) toRsvp(id string) Rsvp {
 	return Rsvp{
-		ID:           id,
-		InvitationID: d.InvitationID,
-		Status:       d.Status,
-		Adults:       d.Adults,
-		Children:     d.Children,
-		Dietary:      d.Dietary,
-		Comment:      d.Comment,
-		ViaAccount:   d.ViaAccount,
-		SubmittedAt:  d.SubmittedAt,
+		ID:                       id,
+		InvitationID:             d.InvitationID,
+		SelfIdentifiedName:       d.SelfIdentifiedName,
+		SelfIdentifiedFamilyName: d.SelfIdentifiedFamilyName,
+		Status:                   d.Status,
+		Adults:                   d.Adults,
+		Children:                 d.Children,
+		Dietary:                  d.Dietary,
+		Comment:                  d.Comment,
+		ViaAccount:               d.ViaAccount,
+		SubmittedAt:              d.SubmittedAt,
 	}
 }
 
@@ -83,6 +89,50 @@ func NewDalgoRsvpStore(db dal.DB) RsvpStore {
 func (s *dalgoRsvpStore) Create(ctx context.Context, spaceID, eventID string, rsvp Rsvp) error {
 	dbo := toRsvpDBO(spaceID, eventID, rsvp)
 	return s.db.RunReadwriteTransaction(ctx, func(ctx context.Context, tx dal.ReadwriteTransaction) error {
+		rec := dal.NewRecordWithData(rsvpKey(spaceID, eventID, rsvp.ID), &dbo)
+		if err := tx.Set(ctx, rec); err != nil {
+			return fmt.Errorf("failed to persist rsvp: %w", err)
+		}
+		return nil
+	})
+}
+
+func (s *dalgoRsvpStore) Get(ctx context.Context, spaceID, eventID, rsvpID string) (Rsvp, error) {
+	var dbo rsvpDBO
+	err := s.db.RunReadonlyTransaction(ctx, func(ctx context.Context, tx dal.ReadTransaction) error {
+		rec := dal.NewRecordWithData(rsvpKey(spaceID, eventID, rsvpID), &dbo)
+		if err := tx.Get(ctx, rec); err != nil {
+			if dal.IsNotFound(err) {
+				return ErrRsvpNotFound
+			}
+			return fmt.Errorf("failed to read rsvp: %w", err)
+		}
+		if !rec.Exists() {
+			return ErrRsvpNotFound
+		}
+		return nil
+	})
+	if err != nil {
+		return Rsvp{}, err
+	}
+	return dbo.toRsvp(rsvpID), nil
+}
+
+func (s *dalgoRsvpStore) Update(ctx context.Context, spaceID, eventID string, rsvp Rsvp) error {
+	dbo := toRsvpDBO(spaceID, eventID, rsvp)
+	return s.db.RunReadwriteTransaction(ctx, func(ctx context.Context, tx dal.ReadwriteTransaction) error {
+		// Confirm the RSVP exists before replacing it so an unknown id is reported
+		// as ErrRsvpNotFound rather than silently created.
+		existing := dal.NewRecordWithData(rsvpKey(spaceID, eventID, rsvp.ID), &rsvpDBO{})
+		if err := tx.Get(ctx, existing); err != nil {
+			if dal.IsNotFound(err) {
+				return ErrRsvpNotFound
+			}
+			return fmt.Errorf("failed to read rsvp: %w", err)
+		}
+		if !existing.Exists() {
+			return ErrRsvpNotFound
+		}
 		rec := dal.NewRecordWithData(rsvpKey(spaceID, eventID, rsvp.ID), &dbo)
 		if err := tx.Set(ctx, rec); err != nil {
 			return fmt.Errorf("failed to persist rsvp: %w", err)

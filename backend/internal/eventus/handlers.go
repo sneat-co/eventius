@@ -75,6 +75,9 @@ func (h *Handler) Register(mux *http.ServeMux) {
 	mux.HandleFunc("GET /api4eventus/rsvp/{token}", h.resolveToken)
 	// submitRsvp is PUBLIC: token-gated, no auth required (anonymous allowed).
 	mux.HandleFunc("POST /api4eventus/rsvp/{token}", h.submitRsvp)
+	// updateRsvp is PUBLIC: token-gated, keyed by rsvpID (lets an open-link
+	// responder change their RSVP while the event is open).
+	mux.HandleFunc("PUT /api4eventus/rsvp/{token}/{rsvpID}", h.updateRsvp)
 	mux.HandleFunc("GET /api4eventus/spaces/{spaceID}/events/{eventID}/rsvps", h.listRsvps)
 }
 

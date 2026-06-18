@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"errors"
 	"net/http"
+	"strings"
 )
 
 // submitRsvpRequest is the body of POST /api4eventus/rsvp/{token} (typespec
@@ -14,6 +15,11 @@ type submitRsvpRequest struct {
 	Children int32      `json:"children"`
 	Dietary  string     `json:"dietary,omitempty"`
 	Comment  string     `json:"comment,omitempty"`
+	// SelfIdentifiedName is REQUIRED for an open-link token (the responder
+	// self-identifies); ignored for a per-invitee token (attribution comes from
+	// the invitation).
+	SelfIdentifiedName       string `json:"selfIdentifiedName,omitempty"`
+	SelfIdentifiedFamilyName string `json:"selfIdentifiedFamilyName,omitempty"`
 }
 
 // submitRsvp records an RSVP against a link token. PUBLIC — no auth required
@@ -50,30 +56,33 @@ func (h *Handler) submitRsvp(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	var body submitRsvpRequest
-	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
-		writeError(w, http.StatusBadRequest, "bad_request", "invalid JSON body")
-		return
-	}
-	switch body.Status {
-	case RsvpYes, RsvpNo, RsvpMaybe:
-	default:
-		writeError(w, http.StatusBadRequest, "bad_request", "status must be \"yes\", \"no\" or \"maybe\"")
+	body, ok := decodeRsvpBody(w, r)
+	if !ok {
 		return
 	}
 
-	adults, children := body.Adults, body.Children
-	if body.Status == RsvpNo {
-		// A non-attendance never contributes a headcount, whatever was submitted.
-		adults, children = 0, 0
+	// An open-link response carries no invitation, so the responder MUST
+	// self-identify; a per-invitee response is attributed by its invitation and
+	// ignores any self-identified name.
+	selfName, selfFamily := "", ""
+	if link.Kind == LinkOpen {
+		if strings.TrimSpace(body.SelfIdentifiedName) == "" {
+			writeError(w, http.StatusBadRequest, "bad_request", "selfIdentifiedName is required for an open link")
+			return
+		}
+		selfName = body.SelfIdentifiedName
+		selfFamily = body.SelfIdentifiedFamilyName
 	}
+
+	adults, children := headcount(body.Status, body.Adults, body.Children)
 
 	// viaAccount is true only when a valid bearer identity is present. An absent
 	// or invalid token is allowed (anonymous) and yields false — never rejected.
 	_, viaAccount := h.caller(r)
 
 	// Key an invitee-link RSVP deterministically by its invitation so one current
-	// RSVP exists per invitation; an open-link RSVP gets a fresh id.
+	// RSVP exists per invitation (a re-submit replaces it); an open-link RSVP gets
+	// a fresh id so each open responder is recorded separately.
 	rsvpID := h.newID()
 	invitationID := ""
 	if link.Kind == LinkInvitee {
@@ -82,21 +91,127 @@ func (h *Handler) submitRsvp(w http.ResponseWriter, r *http.Request) {
 	}
 
 	rsvp := Rsvp{
-		ID:           rsvpID,
-		InvitationID: invitationID,
-		Status:       body.Status,
-		Adults:       adults,
-		Children:     children,
-		Dietary:      body.Dietary,
-		Comment:      body.Comment,
-		ViaAccount:   viaAccount,
-		SubmittedAt:  h.now().UTC(),
+		ID:                       rsvpID,
+		InvitationID:             invitationID,
+		SelfIdentifiedName:       selfName,
+		SelfIdentifiedFamilyName: selfFamily,
+		Status:                   body.Status,
+		Adults:                   adults,
+		Children:                 children,
+		Dietary:                  body.Dietary,
+		Comment:                  body.Comment,
+		ViaAccount:               viaAccount,
+		SubmittedAt:              h.now().UTC(),
 	}
 	if err := h.rsvps.Create(r.Context(), link.SpaceID, link.EventID, rsvp); err != nil {
 		writeError(w, http.StatusInternalServerError, "internal", "failed to persist rsvp")
 		return
 	}
 	writeJSON(w, http.StatusCreated, rsvp)
+}
+
+// updateRsvp replaces a previously-submitted RSVP while the event is open. It
+// targets the RSVP by its rsvpID (so an open-link response can be changed) and
+// applies the same no→zero-headcount rule. Rejected with 409 once the event is
+// cancelled; 404 if the rsvpID doesn't exist for that token's event. PUBLIC —
+// token-gated, no auth required. (AC: rsvp-can-be-changed)
+func (h *Handler) updateRsvp(w http.ResponseWriter, r *http.Request) {
+	token := r.PathValue("token")
+	rsvpID := r.PathValue("rsvpID")
+
+	link, err := h.links.Resolve(r.Context(), token)
+	if err != nil {
+		if errors.Is(err, ErrLinkNotFound) {
+			writeError(w, http.StatusNotFound, "not_found", "link not found")
+			return
+		}
+		writeError(w, http.StatusInternalServerError, "internal", "failed to resolve link")
+		return
+	}
+
+	e, err := h.store.Get(r.Context(), link.SpaceID, link.EventID)
+	if err != nil {
+		if errors.Is(err, ErrNotFound) {
+			writeError(w, http.StatusNotFound, "not_found", "event not found")
+			return
+		}
+		writeError(w, http.StatusInternalServerError, "internal", "failed to read event")
+		return
+	}
+	if e.Status != StatusActive {
+		writeError(w, http.StatusConflict, "conflict", "event closed")
+		return
+	}
+
+	existing, err := h.rsvps.Get(r.Context(), link.SpaceID, link.EventID, rsvpID)
+	if err != nil {
+		if errors.Is(err, ErrRsvpNotFound) {
+			writeError(w, http.StatusNotFound, "not_found", "rsvp not found")
+			return
+		}
+		writeError(w, http.StatusInternalServerError, "internal", "failed to read rsvp")
+		return
+	}
+
+	body, ok := decodeRsvpBody(w, r)
+	if !ok {
+		return
+	}
+
+	adults, children := headcount(body.Status, body.Adults, body.Children)
+
+	// viaAccount reflects this submission; attribution (invitationID and any
+	// self-identified name) is preserved from the original RSVP.
+	_, viaAccount := h.caller(r)
+
+	updated := Rsvp{
+		ID:                       existing.ID,
+		InvitationID:             existing.InvitationID,
+		SelfIdentifiedName:       existing.SelfIdentifiedName,
+		SelfIdentifiedFamilyName: existing.SelfIdentifiedFamilyName,
+		Status:                   body.Status,
+		Adults:                   adults,
+		Children:                 children,
+		Dietary:                  body.Dietary,
+		Comment:                  body.Comment,
+		ViaAccount:               viaAccount,
+		SubmittedAt:              h.now().UTC(),
+	}
+	if err := h.rsvps.Update(r.Context(), link.SpaceID, link.EventID, updated); err != nil {
+		if errors.Is(err, ErrRsvpNotFound) {
+			writeError(w, http.StatusNotFound, "not_found", "rsvp not found")
+			return
+		}
+		writeError(w, http.StatusInternalServerError, "internal", "failed to update rsvp")
+		return
+	}
+	writeJSON(w, http.StatusOK, updated)
+}
+
+// decodeRsvpBody decodes and validates the shared SubmitRsvpRequest body. On any
+// failure it writes the error response and returns ok=false.
+func decodeRsvpBody(w http.ResponseWriter, r *http.Request) (submitRsvpRequest, bool) {
+	var body submitRsvpRequest
+	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+		writeError(w, http.StatusBadRequest, "bad_request", "invalid JSON body")
+		return submitRsvpRequest{}, false
+	}
+	switch body.Status {
+	case RsvpYes, RsvpNo, RsvpMaybe:
+	default:
+		writeError(w, http.StatusBadRequest, "bad_request", "status must be \"yes\", \"no\" or \"maybe\"")
+		return submitRsvpRequest{}, false
+	}
+	return body, true
+}
+
+// headcount applies the no→zero rule: a non-attendance never contributes a
+// headcount, whatever was submitted.
+func headcount(status RsvpStatus, adults, children int32) (int32, int32) {
+	if status == RsvpNo {
+		return 0, 0
+	}
+	return adults, children
 }
 
 // listRsvps returns the event's RSVPs (host view). The caller must be a member
