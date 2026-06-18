@@ -1,0 +1,70 @@
+<ion-header>
+  <ion-toolbar>
+    <ion-buttons slot="start">
+      <ion-back-button defaultHref="/"></ion-back-button>
+    </ion-buttons>
+    <ion-title>Edit event</ion-title>
+  </ion-toolbar>
+</ion-header>
+
+<ion-content class="ion-padding">
+  @if (loading()) {
+    <ion-spinner aria-label="Loading event"></ion-spinner>
+  } @else if (loadFailed()) {
+    <ion-text color="danger">{{ error() }}</ion-text>
+  } @else {
+    <ion-list>
+      <ion-item>
+        <ion-input
+          label="Title"
+          labelPlacement="stacked"
+          [(ngModel)]="title"
+          required
+        ></ion-input>
+      </ion-item>
+
+      <ion-item>
+        <ion-input
+          label="Location"
+          labelPlacement="stacked"
+          [(ngModel)]="location"
+          required
+        ></ion-input>
+      </ion-item>
+
+      <ion-item>
+        <ion-textarea
+          label="Description"
+          labelPlacement="stacked"
+          placeholder="Optional details"
+          [(ngModel)]="description"
+          [autoGrow]="true"
+        ></ion-textarea>
+      </ion-item>
+    </ion-list>
+
+    <ion-list>
+      <ion-item lines="none">
+        <ion-note>Date &amp; time</ion-note>
+      </ion-item>
+      <ion-datetime
+        aria-label="Event date and time"
+        [(ngModel)]="start"
+        presentation="date-time"
+      ></ion-datetime>
+    </ion-list>
+
+    @if (error()) {
+      <ion-text color="danger">{{ error() }}</ion-text>
+    }
+
+    <ion-button
+      expand="block"
+      class="ion-margin-top"
+      [disabled]="!canSave"
+      (click)="save()"
+    >
+      Save changes
+    </ion-button>
+  }
+</ion-content>
