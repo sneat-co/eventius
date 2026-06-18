@@ -23,6 +23,7 @@ type Handler struct {
 	invitations   InvitationStore
 	slots         SlotStore
 	links         LinkStore
+	rsvps         RsvpStore
 	membership    Membership
 	identity      UserIdentity
 	now           Clock
@@ -37,7 +38,7 @@ const defaultPublicBaseURL = "https://eventus.sneat.app"
 // NewHandler builds a Handler. now and newID may be nil, in which case
 // production defaults (wall clock, random hex id) are used. publicBaseURL may
 // be empty, in which case defaultPublicBaseURL is used.
-func NewHandler(store EventStore, invitations InvitationStore, slots SlotStore, links LinkStore, membership Membership, identity UserIdentity, now Clock, newID IDGen, publicBaseURL string) *Handler {
+func NewHandler(store EventStore, invitations InvitationStore, slots SlotStore, links LinkStore, rsvps RsvpStore, membership Membership, identity UserIdentity, now Clock, newID IDGen, publicBaseURL string) *Handler {
 	if now == nil {
 		now = time.Now
 	}
@@ -47,7 +48,7 @@ func NewHandler(store EventStore, invitations InvitationStore, slots SlotStore, 
 	if publicBaseURL == "" {
 		publicBaseURL = defaultPublicBaseURL
 	}
-	return &Handler{store: store, invitations: invitations, slots: slots, links: links, membership: membership, identity: identity, now: now, newID: newID, publicBaseURL: publicBaseURL}
+	return &Handler{store: store, invitations: invitations, slots: slots, links: links, rsvps: rsvps, membership: membership, identity: identity, now: now, newID: newID, publicBaseURL: publicBaseURL}
 }
 
 func randomID() string {
@@ -72,6 +73,9 @@ func (h *Handler) Register(mux *http.ServeMux) {
 	mux.HandleFunc("POST /api4eventus/spaces/{spaceID}/events/{eventID}/open-link", h.issueOpenLink)
 	// resolveToken is PUBLIC: no bearer, no membership — token possession is the gate.
 	mux.HandleFunc("GET /api4eventus/rsvp/{token}", h.resolveToken)
+	// submitRsvp is PUBLIC: token-gated, no auth required (anonymous allowed).
+	mux.HandleFunc("POST /api4eventus/rsvp/{token}", h.submitRsvp)
+	mux.HandleFunc("GET /api4eventus/spaces/{spaceID}/events/{eventID}/rsvps", h.listRsvps)
 }
 
 // --- request bodies (match the wire contract) ---
