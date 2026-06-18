@@ -2,6 +2,7 @@ import "@typespec/http";
 import "./common.tsp";
 import "./api4eventus.tsp";
 import "./api4eventus-invitations.tsp";
+import "./api4eventus-bringalong.tsp";
 
 using Http;
 
