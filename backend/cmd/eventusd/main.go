@@ -1,7 +1,9 @@
 // Command eventusd is the eventus backend service.
 //
-// This is a scaffold: it currently exposes only a health endpoint. Eventus
-// domain endpoints are intentionally not implemented yet.
+// It exposes the event aggregate endpoints (create / get / update / cancel)
+// plus a health check. Persistence currently uses dalgo's in-memory database;
+// the Firestore binding and the live spaceus membership / bearer-token
+// identity adapters are TODOs (see internal/eventus/adapters.go).
 package main
 
 import (
@@ -9,6 +11,9 @@ import (
 	"net/http"
 	"os"
 
+	"github.com/dal-go/dalgo/adapters/dalgo2memory"
+
+	"github.com/sneat-co/eventus/backend/internal/eventus"
 	"github.com/sneat-co/eventus/backend/internal/health"
 )
 
@@ -20,6 +25,17 @@ func main() {
 
 	mux := http.NewServeMux()
 	mux.Handle("GET /health", health.Handler())
+
+	// TODO(eventus-mvp): replace dalgo2memory with a Firestore-backed dalgo DB.
+	db := dalgo2memory.NewDB()
+	events := eventus.NewHandler(
+		eventus.NewDalgoStore(db),
+		eventus.NewMembershipTODO(),
+		eventus.NewIdentityTODO(),
+		nil, // default wall clock
+		nil, // default random id generator
+	)
+	events.Register(mux)
 
 	log.Printf("eventusd listening on %s", addr)
 	if err := http.ListenAndServe(addr, mux); err != nil {
