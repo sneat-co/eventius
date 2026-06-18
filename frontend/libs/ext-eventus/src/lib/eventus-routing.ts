@@ -42,6 +42,13 @@ export const eventusRoutes: Route[] = [
       ),
   },
   {
+    path: 'space/:spaceID/events/:eventID/responses',
+    loadComponent: () =>
+      import('./pages/responses/responses-page.component').then(
+        (m) => m.ResponsesPageComponent,
+      ),
+  },
+  {
     path: 'space/:spaceID/events/:eventID/bring-along',
     loadComponent: () =>
       import('./pages/bring-along/bring-along-page.component').then(

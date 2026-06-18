@@ -1,0 +1,78 @@
+<ion-header>
+  <ion-toolbar>
+    <ion-buttons slot="start">
+      <ion-back-button defaultHref="/"></ion-back-button>
+    </ion-buttons>
+    <ion-title>Responses</ion-title>
+  </ion-toolbar>
+</ion-header>
+
+<ion-content class="ion-padding">
+  @if (loading()) {
+    <ion-spinner aria-label="Loading responses"></ion-spinner>
+  } @else if (error()) {
+    <ion-text color="danger">{{ error() }}</ion-text>
+  } @else {
+    <ion-list>
+      <ion-list-header>Invitees</ion-list-header>
+      @for (row of inviteeResponses(); track row.invitation.id) {
+        <ion-item>
+          <ion-label class="ion-text-wrap">
+            <h3>{{ row.invitation.inviteeType }}</h3>
+            <ion-note>
+              {{ row.invitation.familySpaceID ?? row.invitation.contactID }}
+            </ion-note>
+            @if (row.rsvp; as r) {
+              <p>
+                Responded: {{ r.status }} — {{ r.adults }} adult(s),
+                {{ r.children }} child(ren)
+              </p>
+              @if (r.dietary) {
+                <p>Dietary: {{ r.dietary }}</p>
+              }
+              @if (r.comment) {
+                <p>{{ r.comment }}</p>
+              }
+              <p>{{ r.submittedAt | date: 'short' }}</p>
+            } @else {
+              <p>No response yet.</p>
+            }
+          </ion-label>
+        </ion-item>
+      } @empty {
+        <ion-item>
+          <ion-note>No invitees yet.</ion-note>
+        </ion-item>
+      }
+    </ion-list>
+
+    <ion-list>
+      <ion-list-header>Open-link responses</ion-list-header>
+      @for (r of openResponses(); track r.id) {
+        <ion-item>
+          <ion-label class="ion-text-wrap">
+            <h3>
+              {{ r.selfIdentifiedName }}
+              {{ r.selfIdentifiedFamilyName }}
+            </h3>
+            <p>
+              {{ r.status }} — {{ r.adults }} adult(s), {{ r.children }}
+              child(ren)
+            </p>
+            @if (r.dietary) {
+              <p>Dietary: {{ r.dietary }}</p>
+            }
+            @if (r.comment) {
+              <p>{{ r.comment }}</p>
+            }
+            <p>{{ r.submittedAt | date: 'short' }}</p>
+          </ion-label>
+        </ion-item>
+      } @empty {
+        <ion-item>
+          <ion-note>No open-link responses.</ion-note>
+        </ion-item>
+      }
+    </ion-list>
+  }
+</ion-content>

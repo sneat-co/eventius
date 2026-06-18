@@ -17,6 +17,12 @@ export interface IRsvp {
   /** Invitation this RSVP answers (per-invitee link); empty for an open link. */
   readonly invitationID?: string;
 
+  /** Attribution for an open-link response: the responder's self-identified name. */
+  readonly selfIdentifiedName?: string;
+
+  /** Optional self-identified family name (open link). */
+  readonly selfIdentifiedFamilyName?: string;
+
   readonly status: RsvpStatus;
 
   /** Adults attending. Forced to 0 by the backend when `status == 'no'`. */
@@ -45,13 +51,25 @@ export interface ISubmitRsvpRequest {
   children: number;
   dietary?: string;
   comment?: string;
+
+  /**
+   * REQUIRED for an open-link token (the responder self-identifies); omitted for
+   * a per-invitee token (attribution comes from the invitation). Never a
+   * guest-list selection — only this free-text name. (AC: attribution-by-link-type)
+   */
+  selfIdentifiedName?: string;
+
+  /** Optional self-identified family name (open link). */
+  selfIdentifiedFamilyName?: string;
 }
 
 /**
  * Build the submit body from raw form values. When `status == 'no'` the
  * headcounts are forced to 0 (the backend zeroes them anyway), and blank
- * dietary/comment are dropped. Pure so it can be unit-tested without rendering.
- * (AC: no-rsvp-zeroes-headcount, rsvp-full-fields-captured)
+ * dietary/comment/self-identified names are dropped. For an open-link response
+ * the trimmed `selfIdentifiedName` is carried through (the caller enforces it is
+ * non-empty). Pure so it can be unit-tested without rendering.
+ * (AC: no-rsvp-zeroes-headcount, rsvp-full-fields-captured, attribution-by-link-type)
  */
 export function buildRsvpRequest(form: {
   status: RsvpStatus;
@@ -59,16 +77,22 @@ export function buildRsvpRequest(form: {
   children: number;
   dietary: string;
   comment: string;
+  selfIdentifiedName?: string;
+  selfIdentifiedFamilyName?: string;
 }): ISubmitRsvpRequest {
   const attending = form.status !== 'no';
   const dietary = form.dietary.trim();
   const comment = form.comment.trim();
+  const name = form.selfIdentifiedName?.trim();
+  const familyName = form.selfIdentifiedFamilyName?.trim();
   return {
     status: form.status,
     adults: attending ? form.adults : 0,
     children: attending ? form.children : 0,
     ...(dietary ? { dietary } : {}),
     ...(comment ? { comment } : {}),
+    ...(name ? { selfIdentifiedName: name } : {}),
+    ...(familyName ? { selfIdentifiedFamilyName: familyName } : {}),
   };
 }
 

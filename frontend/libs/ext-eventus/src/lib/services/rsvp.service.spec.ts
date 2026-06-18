@@ -74,6 +74,38 @@ describe('RsvpService', () => {
     req.flush(rsvp);
   });
 
+  it('PUTs an update keyed by rsvp id and returns the saved RSVP', () => {
+    // (AC: rsvp-can-be-changed) an open-link responder changes their response.
+    const body: ISubmitRsvpRequest = {
+      status: 'maybe',
+      adults: 1,
+      children: 0,
+      selfIdentifiedName: 'Alex',
+    };
+
+    service
+      .updateRsvp('tok-open', 'rsvp1', body)
+      .subscribe((saved) => expect(saved).toEqual(rsvp));
+
+    const req = httpMock.expectOne('/api4eventus/rsvp/tok-open/rsvp1');
+    expect(req.request.method).toBe('PUT');
+    expect(req.request.body).toEqual(body);
+    req.flush(rsvp);
+  });
+
+  it('GETs the event RSVPs for the host view', () => {
+    // (AC: attribution-by-link-type) host lists all responses.
+    service
+      .listRsvps('space1', 'event1')
+      .subscribe((list) => expect(list).toEqual([rsvp]));
+
+    const req = httpMock.expectOne(
+      '/api4eventus/spaces/space1/events/event1/rsvps',
+    );
+    expect(req.request.method).toBe('GET');
+    req.flush([rsvp]);
+  });
+
   it('prefixes the configured base URL', () => {
     TestBed.resetTestingModule();
     TestBed.configureTestingModule({

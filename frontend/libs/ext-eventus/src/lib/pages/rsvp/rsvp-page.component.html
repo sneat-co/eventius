@@ -25,13 +25,40 @@
       <ion-text color="danger">
         <p>This event is no longer accepting RSVPs.</p>
       </ion-text>
-    } @else if (submitted()) {
-      <!-- Confirmation after a successful submit. -->
+    } @else if (submitted() && !editing()) {
+      <!-- Confirmation after a successful submit. (AC: rsvp-can-be-changed) -->
       <ion-text color="success">
         <h3>Thanks — your RSVP has been recorded.</h3>
       </ion-text>
+      <ion-button
+        expand="block"
+        fill="outline"
+        class="ion-margin-top"
+        (click)="changeResponse()"
+      >
+        Change my response
+      </ion-button>
     } @else {
       <ion-list>
+        @if (isOpenLink()) {
+          <!-- Open link: the responder MUST self-identify (free text, no guest
+               list). (AC: attribution-by-link-type) -->
+          <ion-item>
+            <ion-input
+              label="Your name"
+              labelPlacement="floating"
+              required="true"
+              [(ngModel)]="selfIdentifiedName"
+            ></ion-input>
+          </ion-item>
+          <ion-item>
+            <ion-input
+              label="Family name (optional)"
+              labelPlacement="floating"
+              [(ngModel)]="selfIdentifiedFamilyName"
+            ></ion-input>
+          </ion-item>
+        }
         <ion-item>
           <ion-label>Will you attend?</ion-label>
         </ion-item>
@@ -115,10 +142,10 @@
       <ion-button
         expand="block"
         class="ion-margin-top"
-        [disabled]="submitting()"
+        [disabled]="!canSubmit()"
         (click)="submit()"
       >
-        Send RSVP
+        {{ submitted() ? 'Update RSVP' : 'Send RSVP' }}
       </ion-button>
     }
   }

@@ -47,6 +47,40 @@ describe('buildRsvpRequest', () => {
     ).toEqual({ status: 'maybe', adults: 1, children: 0 });
   });
 
+  it('carries the trimmed self-identified name for an open-link response', () => {
+    // (AC: attribution-by-link-type) the open link records a free-text name.
+    expect(
+      buildRsvpRequest({
+        status: 'yes',
+        adults: 1,
+        children: 0,
+        dietary: '',
+        comment: '',
+        selfIdentifiedName: '  Alex  ',
+        selfIdentifiedFamilyName: ' Smith ',
+      }),
+    ).toEqual({
+      status: 'yes',
+      adults: 1,
+      children: 0,
+      selfIdentifiedName: 'Alex',
+      selfIdentifiedFamilyName: 'Smith',
+    });
+  });
+
+  it('omits self-identified names for a per-invitee response', () => {
+    // (AC: attribution-by-link-type) a per-invitee form sends no name.
+    const req = buildRsvpRequest({
+      status: 'yes',
+      adults: 1,
+      children: 0,
+      dietary: '',
+      comment: '',
+    });
+    expect('selfIdentifiedName' in req).toBe(false);
+    expect('selfIdentifiedFamilyName' in req).toBe(false);
+  });
+
   it('drops blank dietary/comment', () => {
     const req = buildRsvpRequest({
       status: 'yes',

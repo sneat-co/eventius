@@ -21,6 +21,13 @@ export class RsvpService {
     return `${this.baseUrl}/api4eventus/rsvp/${encodeURIComponent(token)}`;
   }
 
+  private rsvpsUrl(spaceID: string, eventID: string): string {
+    return (
+      `${this.baseUrl}/api4eventus/spaces/${encodeURIComponent(spaceID)}` +
+      `/events/${encodeURIComponent(eventID)}/rsvps`
+    );
+  }
+
   /** Resolve a token to its public RSVP context (event display info + kind). */
   resolveToken(token: string): Observable<IRsvpContext> {
     return this.http.get<IRsvpContext>(this.rsvpUrl(token));
@@ -32,5 +39,30 @@ export class RsvpService {
    */
   submitRsvp(token: string, request: ISubmitRsvpRequest): Observable<IRsvp> {
     return this.http.post<IRsvp>(this.rsvpUrl(token), request);
+  }
+
+  /**
+   * Change a previously-submitted RSVP while the event is open (keyed by its
+   * `rsvpID`). The latest submission replaces the previous one; rejected once
+   * the event is cancelled. (AC: rsvp-can-be-changed)
+   */
+  updateRsvp(
+    token: string,
+    rsvpID: string,
+    request: ISubmitRsvpRequest,
+  ): Observable<IRsvp> {
+    return this.http.put<IRsvp>(
+      `${this.rsvpUrl(token)}/${encodeURIComponent(rsvpID)}`,
+      request,
+    );
+  }
+
+  /**
+   * List the event's RSVPs for the host view. Requires space membership (the
+   * caller's bearer token is attached by the app's HTTP interceptor).
+   * (AC: attribution-by-link-type, rsvp-can-be-changed — host sees the latest)
+   */
+  listRsvps(spaceID: string, eventID: string): Observable<IRsvp[]> {
+    return this.http.get<IRsvp[]>(this.rsvpsUrl(spaceID, eventID));
   }
 }
