@@ -19,23 +19,24 @@ type IDGen func() string
 // Handler wires the event HTTP endpoints onto a store with the auth/membership
 // ports. It implements the operations in typespec/api4eventus.tsp.
 type Handler struct {
-	store      EventStore
-	membership Membership
-	identity   UserIdentity
-	now        Clock
-	newID      IDGen
+	store       EventStore
+	invitations InvitationStore
+	membership  Membership
+	identity    UserIdentity
+	now         Clock
+	newID       IDGen
 }
 
 // NewHandler builds a Handler. now and newID may be nil, in which case
 // production defaults (wall clock, random hex id) are used.
-func NewHandler(store EventStore, membership Membership, identity UserIdentity, now Clock, newID IDGen) *Handler {
+func NewHandler(store EventStore, invitations InvitationStore, membership Membership, identity UserIdentity, now Clock, newID IDGen) *Handler {
 	if now == nil {
 		now = time.Now
 	}
 	if newID == nil {
 		newID = randomID
 	}
-	return &Handler{store: store, membership: membership, identity: identity, now: now, newID: newID}
+	return &Handler{store: store, invitations: invitations, membership: membership, identity: identity, now: now, newID: newID}
 }
 
 func randomID() string {
@@ -50,6 +51,8 @@ func (h *Handler) Register(mux *http.ServeMux) {
 	mux.HandleFunc("GET /api4eventus/spaces/{spaceID}/events/{eventID}", h.getEvent)
 	mux.HandleFunc("PUT /api4eventus/spaces/{spaceID}/events/{eventID}", h.updateEvent)
 	mux.HandleFunc("POST /api4eventus/spaces/{spaceID}/events/{eventID}/cancel", h.cancelEvent)
+	mux.HandleFunc("POST /api4eventus/spaces/{spaceID}/events/{eventID}/invitations", h.addInvitee)
+	mux.HandleFunc("GET /api4eventus/spaces/{spaceID}/events/{eventID}/invitations", h.listInvitations)
 }
 
 // --- request bodies (match the wire contract) ---
@@ -211,6 +214,98 @@ func (h *Handler) cancelEvent(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	writeJSON(w, http.StatusOK, e)
+}
+
+// addInviteeRequest is the body of POST .../invitations. Exactly one of
+// familySpaceID / contactID must be set, matching inviteeType. No name or
+// contact detail is accepted — only the id.
+type addInviteeRequest struct {
+	InviteeType   InviteeType `json:"inviteeType"`
+	FamilySpaceID string      `json:"familySpaceID,omitempty"`
+	ContactID     string      `json:"contactID,omitempty"`
+}
+
+// addInvitee records a family or person invitee against the event by reference.
+// Host-only: the caller must be the event creator.
+func (h *Handler) addInvitee(w http.ResponseWriter, r *http.Request) {
+	spaceID := r.PathValue("spaceID")
+	eventID := r.PathValue("eventID")
+
+	if _, ok := h.loadForHostMutation(w, r, spaceID, eventID); !ok {
+		return
+	}
+
+	var body addInviteeRequest
+	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+		writeError(w, http.StatusBadRequest, "bad_request", "invalid JSON body")
+		return
+	}
+
+	switch body.InviteeType {
+	case InviteeFamily:
+		if body.FamilySpaceID == "" {
+			writeError(w, http.StatusBadRequest, "bad_request", "familySpaceID is required for a family invitee")
+			return
+		}
+		if body.ContactID != "" {
+			writeError(w, http.StatusBadRequest, "bad_request", "contactID must not be set for a family invitee")
+			return
+		}
+	case InviteePerson:
+		if body.ContactID == "" {
+			writeError(w, http.StatusBadRequest, "bad_request", "contactID is required for a person invitee")
+			return
+		}
+		if body.FamilySpaceID != "" {
+			writeError(w, http.StatusBadRequest, "bad_request", "familySpaceID must not be set for a person invitee")
+			return
+		}
+	default:
+		writeError(w, http.StatusBadRequest, "bad_request", "inviteeType must be \"family\" or \"person\"")
+		return
+	}
+
+	inv := Invitation{
+		ID:            h.newID(),
+		InviteeType:   body.InviteeType,
+		FamilySpaceID: body.FamilySpaceID,
+		ContactID:     body.ContactID,
+		CreatedAt:     h.now().UTC(),
+	}
+	if err := h.invitations.Create(r.Context(), spaceID, eventID, inv); err != nil {
+		writeError(w, http.StatusInternalServerError, "internal", "failed to persist invitation")
+		return
+	}
+	writeJSON(w, http.StatusCreated, inv)
+}
+
+// listInvitations returns the event's invitations. The caller must be a member
+// of the space.
+func (h *Handler) listInvitations(w http.ResponseWriter, r *http.Request) {
+	spaceID := r.PathValue("spaceID")
+	eventID := r.PathValue("eventID")
+
+	userID, ok := h.caller(r)
+	if !ok {
+		writeError(w, http.StatusUnauthorized, "unauthorized", "missing or invalid bearer token")
+		return
+	}
+	member, err := h.membership.IsMember(r.Context(), userID, spaceID)
+	if err != nil {
+		writeError(w, http.StatusInternalServerError, "internal", "membership check failed")
+		return
+	}
+	if !member {
+		writeError(w, http.StatusForbidden, "forbidden", "caller is not a member of the space")
+		return
+	}
+
+	invitations, err := h.invitations.ListByEvent(r.Context(), spaceID, eventID)
+	if err != nil {
+		writeError(w, http.StatusInternalServerError, "internal", "failed to list invitations")
+		return
+	}
+	writeJSON(w, http.StatusOK, invitations)
 }
 
 // loadForHostMutation authenticates the caller, loads the event, and enforces
