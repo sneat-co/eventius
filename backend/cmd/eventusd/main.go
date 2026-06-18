@@ -32,10 +32,12 @@ func main() {
 		eventus.NewDalgoStore(db),
 		eventus.NewDalgoInvitationStore(db),
 		eventus.NewDalgoSlotStore(db),
+		eventus.NewDalgoLinkStore(db),
 		eventus.NewMembershipTODO(),
 		eventus.NewIdentityTODO(),
-		nil, // default wall clock
-		nil, // default random id generator
+		nil,                                  // default wall clock
+		nil,                                  // default random id generator
+		os.Getenv("EVENTUS_PUBLIC_BASE_URL"), // empty => default https://eventus.sneat.app
 	)
 	events.Register(mux)
 

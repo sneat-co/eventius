@@ -19,25 +19,35 @@ type IDGen func() string
 // Handler wires the event HTTP endpoints onto a store with the auth/membership
 // ports. It implements the operations in typespec/api4eventus.tsp.
 type Handler struct {
-	store       EventStore
-	invitations InvitationStore
-	slots       SlotStore
-	membership  Membership
-	identity    UserIdentity
-	now         Clock
-	newID       IDGen
+	store         EventStore
+	invitations   InvitationStore
+	slots         SlotStore
+	links         LinkStore
+	membership    Membership
+	identity      UserIdentity
+	now           Clock
+	newID         IDGen
+	publicBaseURL string
 }
 
+// defaultPublicBaseURL is used when no public base URL is configured. RSVP
+// links are built as publicBaseURL + "/r/" + token.
+const defaultPublicBaseURL = "https://eventus.sneat.app"
+
 // NewHandler builds a Handler. now and newID may be nil, in which case
-// production defaults (wall clock, random hex id) are used.
-func NewHandler(store EventStore, invitations InvitationStore, slots SlotStore, membership Membership, identity UserIdentity, now Clock, newID IDGen) *Handler {
+// production defaults (wall clock, random hex id) are used. publicBaseURL may
+// be empty, in which case defaultPublicBaseURL is used.
+func NewHandler(store EventStore, invitations InvitationStore, slots SlotStore, links LinkStore, membership Membership, identity UserIdentity, now Clock, newID IDGen, publicBaseURL string) *Handler {
 	if now == nil {
 		now = time.Now
 	}
 	if newID == nil {
 		newID = randomID
 	}
-	return &Handler{store: store, invitations: invitations, slots: slots, membership: membership, identity: identity, now: now, newID: newID}
+	if publicBaseURL == "" {
+		publicBaseURL = defaultPublicBaseURL
+	}
+	return &Handler{store: store, invitations: invitations, slots: slots, links: links, membership: membership, identity: identity, now: now, newID: newID, publicBaseURL: publicBaseURL}
 }
 
 func randomID() string {
@@ -58,6 +68,10 @@ func (h *Handler) Register(mux *http.ServeMux) {
 	mux.HandleFunc("GET /api4eventus/spaces/{spaceID}/events/{eventID}/slots", h.listSlots)
 	mux.HandleFunc("POST /api4eventus/spaces/{spaceID}/events/{eventID}/slots/{slotID}/claim", h.claimSlot)
 	mux.HandleFunc("POST /api4eventus/spaces/{spaceID}/events/{eventID}/slots/{slotID}/release", h.releaseSlot)
+	mux.HandleFunc("POST /api4eventus/spaces/{spaceID}/events/{eventID}/invitations/{invitationID}/link", h.issueInviteeLink)
+	mux.HandleFunc("POST /api4eventus/spaces/{spaceID}/events/{eventID}/open-link", h.issueOpenLink)
+	// resolveToken is PUBLIC: no bearer, no membership — token possession is the gate.
+	mux.HandleFunc("GET /api4eventus/rsvp/{token}", h.resolveToken)
 }
 
 // --- request bodies (match the wire contract) ---
