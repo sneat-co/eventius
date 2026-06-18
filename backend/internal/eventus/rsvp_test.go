@@ -102,7 +102,7 @@ func TestSubmitRsvp_NoForcesHeadcountZero(t *testing.T) {
 	token := issueOpenToken(t, srv.URL, space, eventID, host)
 
 	resp := doReq(t, http.MethodPost, srv.URL+"/api4eventus/rsvp/"+token, "", map[string]any{
-		"status": "no", "adults": 3, "children": 2,
+		"status": "no", "adults": 3, "children": 2, "selfIdentifiedName": "Jordan Rivera",
 	})
 	if resp.StatusCode != http.StatusCreated {
 		t.Fatalf("submit rsvp: expected 201, got %d", resp.StatusCode)
@@ -138,7 +138,7 @@ func TestSubmitRsvp_AnonymousDoesNotJoinSpace(t *testing.T) {
 	before := snapshotMembers(members)
 
 	resp := doReq(t, http.MethodPost, srv.URL+"/api4eventus/rsvp/"+token, "", map[string]any{
-		"status": "yes", "adults": 1, "children": 0,
+		"status": "yes", "adults": 1, "children": 0, "selfIdentifiedName": "Jordan Rivera",
 	})
 	if resp.StatusCode != http.StatusCreated {
 		t.Fatalf("anonymous submit: expected 201, got %d", resp.StatusCode)
@@ -165,7 +165,7 @@ func TestSubmitRsvp_BearerSetsViaAccountTrue(t *testing.T) {
 	token := issueOpenToken(t, srv.URL, space, eventID, host)
 
 	resp := doReq(t, http.MethodPost, srv.URL+"/api4eventus/rsvp/"+token, guest, map[string]any{
-		"status": "yes", "adults": 1, "children": 0,
+		"status": "yes", "adults": 1, "children": 0, "selfIdentifiedName": "Jordan Rivera",
 	})
 	if resp.StatusCode != http.StatusCreated {
 		t.Fatalf("bearer submit: expected 201, got %d", resp.StatusCode)
@@ -231,6 +231,225 @@ func TestListRsvps_RequiresMembership(t *testing.T) {
 		t.Fatalf("unauthenticated list rsvps: expected 401, got %d", respUnauth.StatusCode)
 	}
 	respUnauth.Body.Close()
+}
+
+// updateRsvp PUTs a new body against an existing RSVP via the token.
+func updateRsvp(t *testing.T, srvURL, token, rsvpID, bearer string, body map[string]any) *http.Response {
+	t.Helper()
+	return doReq(t, http.MethodPut, srvURL+"/api4eventus/rsvp/"+token+"/"+rsvpID, bearer, body)
+}
+
+// AC: attribution-by-link-type
+//
+// A per-invitee submit auto-attributes the RSVP to the token's invitationID and
+// any self-identified name is ignored.
+func TestSubmitRsvp_PerInviteeAttributesToInvitation(t *testing.T) {
+	const host, space, family = "hostA", "spaceA", "smith-family-space"
+	clk := &fixedClock{t: time.Date(2026, 6, 18, 12, 0, 0, 0, time.UTC)}
+	srv, _ := newTestServer(t, map[string]bool{host + "@" + space: true}, clk)
+	eventID := createEventForInvites(t, srv.URL, space, host)
+	invID := createInvitation(t, srv.URL, space, eventID, host, family)
+	token := issueInviteeToken(t, srv.URL, space, eventID, invID, host)
+
+	resp := doReq(t, http.MethodPost, srv.URL+"/api4eventus/rsvp/"+token, "", map[string]any{
+		"status": "yes", "adults": 1, "children": 0,
+		// A self-identified name on a per-invitee token MUST be ignored.
+		"selfIdentifiedName": "Should Be Ignored",
+	})
+	if resp.StatusCode != http.StatusCreated {
+		t.Fatalf("per-invitee submit: expected 201, got %d", resp.StatusCode)
+	}
+	created := decodeEvent(t, resp)
+	if created["invitationID"] != invID {
+		t.Fatalf("per-invitee RSVP should carry invitationID %q, got %v", invID, created["invitationID"])
+	}
+	if _, ok := created["selfIdentifiedName"]; ok {
+		t.Fatalf("per-invitee RSVP must not record a self-identified name: %#v", created)
+	}
+}
+
+// AC: attribution-by-link-type
+//
+// An open-link submit WITHOUT selfIdentifiedName is rejected (400); WITH a name
+// it records the name and leaves invitationID empty.
+func TestSubmitRsvp_OpenLinkRequiresSelfIdentifiedName(t *testing.T) {
+	const host, space = "hostA", "spaceA"
+	clk := &fixedClock{t: time.Date(2026, 6, 18, 12, 0, 0, 0, time.UTC)}
+	srv, _ := newTestServer(t, map[string]bool{host + "@" + space: true}, clk)
+	eventID := createEventForInvites(t, srv.URL, space, host)
+	token := issueOpenToken(t, srv.URL, space, eventID, host)
+
+	// Missing name -> 400.
+	missing := doReq(t, http.MethodPost, srv.URL+"/api4eventus/rsvp/"+token, "", map[string]any{
+		"status": "yes", "adults": 1, "children": 0,
+	})
+	if missing.StatusCode != http.StatusBadRequest {
+		t.Fatalf("open submit without name: expected 400, got %d", missing.StatusCode)
+	}
+	missing.Body.Close()
+
+	// Blank name -> 400.
+	blank := doReq(t, http.MethodPost, srv.URL+"/api4eventus/rsvp/"+token, "", map[string]any{
+		"status": "yes", "adults": 1, "children": 0, "selfIdentifiedName": "  ",
+	})
+	if blank.StatusCode != http.StatusBadRequest {
+		t.Fatalf("open submit with blank name: expected 400, got %d", blank.StatusCode)
+	}
+	blank.Body.Close()
+
+	// With a name -> 201, recorded, invitationID empty.
+	resp := doReq(t, http.MethodPost, srv.URL+"/api4eventus/rsvp/"+token, "", map[string]any{
+		"status": "yes", "adults": 2, "children": 0,
+		"selfIdentifiedName": "Jordan Rivera", "selfIdentifiedFamilyName": "Rivera",
+	})
+	if resp.StatusCode != http.StatusCreated {
+		t.Fatalf("open submit with name: expected 201, got %d", resp.StatusCode)
+	}
+	created := decodeEvent(t, resp)
+	if created["selfIdentifiedName"] != "Jordan Rivera" {
+		t.Fatalf("open RSVP must record self-identified name, got %v", created["selfIdentifiedName"])
+	}
+	if _, ok := created["invitationID"]; ok {
+		t.Fatalf("open RSVP must have empty invitationID: %#v", created)
+	}
+
+	// Host sees the open-link response attributed by name.
+	list := decodeRsvpList(t, listRsvps(t, srv.URL, space, eventID, host))
+	if len(list) != 1 || list[0]["selfIdentifiedName"] != "Jordan Rivera" {
+		t.Fatalf("host list must surface the self-identified responder: %#v", list)
+	}
+}
+
+// AC: rsvp-can-be-changed
+//
+// An invitee who RSVP'd "yes" re-submits "no" through the SAME per-invitee
+// token; the host list shows ONE RSVP (keyed by invitation) now status "no" —
+// the prior "yes" no longer counts.
+func TestSubmitRsvp_PerInviteeResubmitReplacesYesWithNo(t *testing.T) {
+	const host, space, family = "hostA", "spaceA", "smith-family-space"
+	clk := &fixedClock{t: time.Date(2026, 6, 18, 12, 0, 0, 0, time.UTC)}
+	srv, _ := newTestServer(t, map[string]bool{host + "@" + space: true}, clk)
+	eventID := createEventForInvites(t, srv.URL, space, host)
+	invID := createInvitation(t, srv.URL, space, eventID, host, family)
+	token := issueInviteeToken(t, srv.URL, space, eventID, invID, host)
+
+	// First: yes with a headcount.
+	first := doReq(t, http.MethodPost, srv.URL+"/api4eventus/rsvp/"+token, "", map[string]any{
+		"status": "yes", "adults": 3, "children": 1,
+	})
+	if first.StatusCode != http.StatusCreated {
+		t.Fatalf("first submit: expected 201, got %d", first.StatusCode)
+	}
+	first.Body.Close()
+
+	// Re-submit: no.
+	second := doReq(t, http.MethodPost, srv.URL+"/api4eventus/rsvp/"+token, "", map[string]any{
+		"status": "no", "adults": 3, "children": 1,
+	})
+	if second.StatusCode != http.StatusCreated {
+		t.Fatalf("re-submit: expected 201, got %d", second.StatusCode)
+	}
+	second.Body.Close()
+
+	// Host sees exactly ONE RSVP for the invitation, now "no" with zero headcount.
+	list := decodeRsvpList(t, listRsvps(t, srv.URL, space, eventID, host))
+	if len(list) != 1 {
+		t.Fatalf("re-submit must replace, not duplicate; got %d rsvps: %#v", len(list), list)
+	}
+	got := list[0]
+	if got["invitationID"] != invID {
+		t.Fatalf("surviving RSVP should be keyed to the invitation, got %#v", got)
+	}
+	if got["status"] != "no" || got["adults"] != float64(0) || got["children"] != float64(0) {
+		t.Fatalf("the prior yes must no longer count; current RSVP: %#v", got)
+	}
+}
+
+// AC: rsvp-can-be-changed
+//
+// updateRsvp replaces an open-link response while the event is open, applying
+// the no→zero-headcount rule and preserving the self-identified attribution.
+func TestUpdateRsvp_ReplacesOpenLinkResponseWhileOpen(t *testing.T) {
+	const host, space = "hostA", "spaceA"
+	clk := &fixedClock{t: time.Date(2026, 6, 18, 12, 0, 0, 0, time.UTC)}
+	srv, _ := newTestServer(t, map[string]bool{host + "@" + space: true}, clk)
+	eventID := createEventForInvites(t, srv.URL, space, host)
+	token := issueOpenToken(t, srv.URL, space, eventID, host)
+
+	created := decodeEvent(t, doReq(t, http.MethodPost, srv.URL+"/api4eventus/rsvp/"+token, "", map[string]any{
+		"status": "yes", "adults": 2, "children": 1, "selfIdentifiedName": "Jordan Rivera",
+	}))
+	rsvpID := created["id"].(string)
+
+	resp := updateRsvp(t, srv.URL, token, rsvpID, "", map[string]any{
+		"status": "no", "adults": 2, "children": 1,
+	})
+	if resp.StatusCode != http.StatusOK {
+		t.Fatalf("updateRsvp: expected 200, got %d", resp.StatusCode)
+	}
+	updated := decodeEvent(t, resp)
+	if updated["status"] != "no" || updated["adults"] != float64(0) || updated["children"] != float64(0) {
+		t.Fatalf("update must apply no→zero headcount: %#v", updated)
+	}
+	if updated["selfIdentifiedName"] != "Jordan Rivera" {
+		t.Fatalf("update must preserve self-identified attribution, got %v", updated["selfIdentifiedName"])
+	}
+
+	// Host sees the single, updated RSVP.
+	list := decodeRsvpList(t, listRsvps(t, srv.URL, space, eventID, host))
+	if len(list) != 1 || list[0]["status"] != "no" {
+		t.Fatalf("host list must show the updated response: %#v", list)
+	}
+}
+
+// AC: rsvp-can-be-changed
+//
+// updateRsvp on a cancelled event is rejected with 409.
+func TestUpdateRsvp_CancelledEvent409(t *testing.T) {
+	const host, space = "hostA", "spaceA"
+	clk := &fixedClock{t: time.Date(2026, 6, 18, 12, 0, 0, 0, time.UTC)}
+	srv, _ := newTestServer(t, map[string]bool{host + "@" + space: true}, clk)
+	eventID := createEventForInvites(t, srv.URL, space, host)
+	token := issueOpenToken(t, srv.URL, space, eventID, host)
+
+	created := decodeEvent(t, doReq(t, http.MethodPost, srv.URL+"/api4eventus/rsvp/"+token, "", map[string]any{
+		"status": "yes", "adults": 1, "children": 0, "selfIdentifiedName": "Jordan Rivera",
+	}))
+	rsvpID := created["id"].(string)
+
+	cancel := doReq(t, http.MethodPost,
+		srv.URL+"/api4eventus/spaces/"+space+"/events/"+eventID+"/cancel", host, nil)
+	if cancel.StatusCode != http.StatusOK {
+		t.Fatalf("cancel event: expected 200, got %d", cancel.StatusCode)
+	}
+	cancel.Body.Close()
+
+	resp := updateRsvp(t, srv.URL, token, rsvpID, "", map[string]any{
+		"status": "no", "adults": 0, "children": 0,
+	})
+	if resp.StatusCode != http.StatusConflict {
+		t.Fatalf("update on cancelled event: expected 409, got %d", resp.StatusCode)
+	}
+	resp.Body.Close()
+}
+
+// AC: rsvp-can-be-changed
+//
+// updateRsvp targeting an unknown rsvpID for the token's event returns 404.
+func TestUpdateRsvp_UnknownRsvpID404(t *testing.T) {
+	const host, space = "hostA", "spaceA"
+	clk := &fixedClock{t: time.Date(2026, 6, 18, 12, 0, 0, 0, time.UTC)}
+	srv, _ := newTestServer(t, map[string]bool{host + "@" + space: true}, clk)
+	eventID := createEventForInvites(t, srv.URL, space, host)
+	token := issueOpenToken(t, srv.URL, space, eventID, host)
+
+	resp := updateRsvp(t, srv.URL, token, "no-such-rsvp", "", map[string]any{
+		"status": "no", "adults": 0, "children": 0,
+	})
+	if resp.StatusCode != http.StatusNotFound {
+		t.Fatalf("update unknown rsvpID: expected 404, got %d", resp.StatusCode)
+	}
+	resp.Body.Close()
 }
 
 func snapshotMembers(m map[string]bool) map[string]bool {
