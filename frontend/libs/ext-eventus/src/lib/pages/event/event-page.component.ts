@@ -105,6 +105,16 @@ export class EventPageComponent implements OnInit {
     ]);
   }
 
+  protected responses(): void {
+    void this.router.navigate([
+      '/space',
+      this.spaceID(),
+      'events',
+      this.eventID(),
+      'responses',
+    ]);
+  }
+
   protected bringAlong(): void {
     void this.router.navigate([
       '/space',
