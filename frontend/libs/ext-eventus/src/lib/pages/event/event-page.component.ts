@@ -85,6 +85,16 @@ export class EventPageComponent implements OnInit {
     ]);
   }
 
+  protected manageInvitees(): void {
+    void this.router.navigate([
+      '/space',
+      this.spaceID(),
+      'events',
+      this.eventID(),
+      'invitees',
+    ]);
+  }
+
   protected async confirmCancel(): Promise<void> {
     const alert = await this.alertCtrl.create({
       header: 'Cancel event?',
