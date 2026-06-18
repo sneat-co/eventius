@@ -53,6 +53,15 @@
       <ion-text color="danger">{{ error() }}</ion-text>
     }
 
+    <ion-button
+      expand="block"
+      fill="outline"
+      class="ion-margin-top"
+      (click)="manageInvitees()"
+    >
+      Manage invitees
+    </ion-button>
+
     @if (ev.status === 'active') {
       <ion-button
         expand="block"
