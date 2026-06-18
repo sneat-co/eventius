@@ -5,6 +5,15 @@ import { Route } from '@angular/router';
 // (AC: host-creates-event, only-host-edits)
 export const eventusRoutes: Route[] = [
   {
+    // PUBLIC responder RSVP page, routed by opaque link token. No auth/join.
+    // (AC: rsvp-full-fields-captured, no-rsvp-zeroes-headcount, rsvp-does-not-join-space)
+    path: 'r/:token',
+    loadComponent: () =>
+      import('./pages/rsvp/rsvp-page.component').then(
+        (m) => m.RsvpPageComponent,
+      ),
+  },
+  {
     path: 'space/:spaceID/events/new',
     loadComponent: () =>
       import('./pages/create-event/create-event-page.component').then(
