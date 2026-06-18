@@ -1,0 +1,152 @@
+<ion-header>
+  <ion-toolbar>
+    <ion-title>RSVP</ion-title>
+  </ion-toolbar>
+</ion-header>
+
+<ion-content class="ion-padding">
+  @if (loading()) {
+    <ion-spinner aria-label="Loading event"></ion-spinner>
+  } @else if (error() && !context()) {
+    <ion-text color="danger">{{ error() }}</ion-text>
+  } @else if (context(); as ctx) {
+    <ion-list>
+      <ion-item>
+        <ion-label class="ion-text-wrap">
+          <h2>{{ ctx.eventTitle }}</h2>
+          <p>{{ ctx.eventStart | date: 'medium' }}</p>
+          <p>{{ ctx.eventLocation }}</p>
+        </ion-label>
+      </ion-item>
+    </ion-list>
+
+    @if (!ctx.open) {
+      <!-- Cancelled / closed event: show a message instead of the form. -->
+      <ion-text color="danger">
+        <p>This event is no longer accepting RSVPs.</p>
+      </ion-text>
+    } @else if (submitted() && !editing()) {
+      <!-- Confirmation after a successful submit. (AC: rsvp-can-be-changed) -->
+      <ion-text color="success">
+        <h3>Thanks — your RSVP has been recorded.</h3>
+      </ion-text>
+      <ion-button
+        expand="block"
+        fill="outline"
+        class="ion-margin-top"
+        (click)="changeResponse()"
+      >
+        Change my response
+      </ion-button>
+    } @else {
+      <ion-list>
+        @if (isOpenLink()) {
+          <!-- Open link: the responder MUST self-identify (free text, no guest
+               list). (AC: attribution-by-link-type) -->
+          <ion-item>
+            <ion-input
+              label="Your name"
+              labelPlacement="floating"
+              required="true"
+              [(ngModel)]="selfIdentifiedName"
+            ></ion-input>
+          </ion-item>
+          <ion-item>
+            <ion-input
+              label="Family name (optional)"
+              labelPlacement="floating"
+              [(ngModel)]="selfIdentifiedFamilyName"
+            ></ion-input>
+          </ion-item>
+        }
+        <ion-item>
+          <ion-label>Will you attend?</ion-label>
+        </ion-item>
+        <ion-segment [(ngModel)]="status">
+          <ion-segment-button value="yes">
+            <ion-label>Yes</ion-label>
+          </ion-segment-button>
+          <ion-segment-button value="no">
+            <ion-label>No</ion-label>
+          </ion-segment-button>
+          <ion-segment-button value="maybe">
+            <ion-label>Maybe</ion-label>
+          </ion-segment-button>
+        </ion-segment>
+
+        @if (status !== 'no') {
+          <!-- Headcounts only shown when attending. (AC: no-rsvp-zeroes-headcount) -->
+          <ion-item>
+            <ion-label>Adults</ion-label>
+            <ion-button
+              slot="end"
+              fill="outline"
+              aria-label="Fewer adults"
+              (click)="adjust('adults', -1)"
+            >
+              −
+            </ion-button>
+            <ion-note slot="end">{{ adults }}</ion-note>
+            <ion-button
+              slot="end"
+              fill="outline"
+              aria-label="More adults"
+              (click)="adjust('adults', 1)"
+            >
+              +
+            </ion-button>
+          </ion-item>
+          <ion-item>
+            <ion-label>Children</ion-label>
+            <ion-button
+              slot="end"
+              fill="outline"
+              aria-label="Fewer children"
+              (click)="adjust('children', -1)"
+            >
+              −
+            </ion-button>
+            <ion-note slot="end">{{ children }}</ion-note>
+            <ion-button
+              slot="end"
+              fill="outline"
+              aria-label="More children"
+              (click)="adjust('children', 1)"
+            >
+              +
+            </ion-button>
+          </ion-item>
+        }
+
+        <ion-item>
+          <ion-input
+            label="Dietary notes (optional)"
+            labelPlacement="floating"
+            placeholder="e.g. nut allergy"
+            [(ngModel)]="dietary"
+          ></ion-input>
+        </ion-item>
+        <ion-item>
+          <ion-textarea
+            label="Comment (optional)"
+            labelPlacement="floating"
+            [(ngModel)]="comment"
+          ></ion-textarea>
+        </ion-item>
+      </ion-list>
+
+      @if (error()) {
+        <ion-text color="danger">{{ error() }}</ion-text>
+      }
+
+      <ion-button
+        expand="block"
+        class="ion-margin-top"
+        [disabled]="!canSubmit()"
+        (click)="submit()"
+      >
+        {{ submitted() ? 'Update RSVP' : 'Send RSVP' }}
+      </ion-button>
+    }
+  }
+</ion-content>

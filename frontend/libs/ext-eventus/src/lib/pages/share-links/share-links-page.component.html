@@ -1,0 +1,76 @@
+<ion-header>
+  <ion-toolbar>
+    <ion-buttons slot="start">
+      <ion-back-button defaultHref="/"></ion-back-button>
+    </ion-buttons>
+    <ion-title>Share links</ion-title>
+  </ion-toolbar>
+</ion-header>
+
+<ion-content class="ion-padding">
+  @if (error()) {
+    <ion-text color="danger">{{ error() }}</ion-text>
+  }
+
+  <ion-list>
+    <ion-list-header>Open event link</ion-list-header>
+    @if (openLink(); as open) {
+      <ion-item>
+        <ion-label class="ion-text-wrap">
+          <p>{{ open.link.url }}</p>
+          <img [src]="open.qr" alt="Open event link QR code" width="160" height="160" />
+        </ion-label>
+        <ion-button slot="end" fill="outline" (click)="copy(open.link.url)">
+          Copy
+        </ion-button>
+      </ion-item>
+    } @else {
+      <ion-item>
+        <ion-note>One shareable link anyone can RSVP through.</ion-note>
+        <ion-button slot="end" (click)="getOpenLink()">Get open link</ion-button>
+      </ion-item>
+    }
+  </ion-list>
+
+  <ion-list>
+    <ion-list-header>Per-invitee links</ion-list-header>
+    @if (loading()) {
+      <ion-item>
+        <ion-spinner aria-label="Loading invitations"></ion-spinner>
+      </ion-item>
+    } @else {
+      @for (invitation of invitations(); track invitation.id) {
+        <ion-item>
+          <ion-label class="ion-text-wrap">
+            <h3>{{ invitation.inviteeType }}</h3>
+            <ion-note>
+              {{ invitation.familySpaceID ?? invitation.contactID }}
+            </ion-note>
+            @if (inviteeLinks()[invitation.id]; as rendered) {
+              <p>{{ rendered.link.url }}</p>
+              <img
+                [src]="rendered.qr"
+                alt="RSVP link QR code"
+                width="160"
+                height="160"
+              />
+            }
+          </ion-label>
+          @if (inviteeLinks()[invitation.id]; as rendered) {
+            <ion-button slot="end" fill="outline" (click)="copy(rendered.link.url)">
+              Copy
+            </ion-button>
+          } @else {
+            <ion-button slot="end" (click)="getInviteeLink(invitation.id)">
+              Get link
+            </ion-button>
+          }
+        </ion-item>
+      } @empty {
+        <ion-item>
+          <ion-note>No invitees yet.</ion-note>
+        </ion-item>
+      }
+    }
+  </ion-list>
+</ion-content>

@@ -1,0 +1,79 @@
+<ion-header>
+  <ion-toolbar>
+    <ion-buttons slot="start">
+      <ion-back-button defaultHref="/"></ion-back-button>
+    </ion-buttons>
+    <ion-title>Invitees</ion-title>
+  </ion-toolbar>
+</ion-header>
+
+<ion-content class="ion-padding">
+  @if (error()) {
+    <ion-text color="danger">{{ error() }}</ion-text>
+  }
+
+  <ion-list>
+    <ion-list-header>Invite a family</ion-list-header>
+    @for (family of families(); track family.id) {
+      <ion-item>
+        <ion-label>{{ family.title }}</ion-label>
+        <ion-button
+          slot="end"
+          [disabled]="submitting()"
+          (click)="inviteFamily(family)"
+        >
+          Invite
+        </ion-button>
+      </ion-item>
+    } @empty {
+      <ion-item>
+        <ion-note>No families available.</ion-note>
+      </ion-item>
+    }
+  </ion-list>
+
+  <ion-list>
+    <ion-list-header>Invite a person</ion-list-header>
+    @for (person of persons(); track person.id) {
+      <ion-item>
+        <ion-label>{{ person.name }}</ion-label>
+        <ion-button
+          slot="end"
+          [disabled]="submitting()"
+          (click)="invitePerson(person)"
+        >
+          Invite
+        </ion-button>
+      </ion-item>
+    } @empty {
+      <ion-item>
+        <ion-note>No persons available.</ion-note>
+      </ion-item>
+    }
+  </ion-list>
+
+  <ion-list>
+    <ion-list-header>Current invitees</ion-list-header>
+    @if (loading()) {
+      <ion-item>
+        <ion-spinner aria-label="Loading invitations"></ion-spinner>
+      </ion-item>
+    } @else {
+      @for (invitation of invitations(); track invitation.id) {
+        <ion-item>
+          <ion-label>
+            <h3>{{ invitation.inviteeType }}</h3>
+            <ion-note>
+              {{ invitation.familySpaceID ?? invitation.contactID }}
+            </ion-note>
+            <p>{{ invitation.createdAt | date: 'short' }}</p>
+          </ion-label>
+        </ion-item>
+      } @empty {
+        <ion-item>
+          <ion-note>No invitees yet.</ion-note>
+        </ion-item>
+      }
+    }
+  </ion-list>
+</ion-content>
