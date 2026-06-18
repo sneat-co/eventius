@@ -30,6 +30,7 @@ func main() {
 	db := dalgo2memory.NewDB()
 	events := eventus.NewHandler(
 		eventus.NewDalgoStore(db),
+		eventus.NewDalgoInvitationStore(db),
 		eventus.NewMembershipTODO(),
 		eventus.NewIdentityTODO(),
 		nil, // default wall clock
