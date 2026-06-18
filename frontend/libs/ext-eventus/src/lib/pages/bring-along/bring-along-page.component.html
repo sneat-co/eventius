@@ -1,0 +1,89 @@
+<ion-header>
+  <ion-toolbar>
+    <ion-buttons slot="start">
+      <ion-back-button defaultHref="/"></ion-back-button>
+    </ion-buttons>
+    <ion-title>Bring along</ion-title>
+  </ion-toolbar>
+</ion-header>
+
+<ion-content class="ion-padding">
+  @if (error()) {
+    <ion-text color="danger">{{ error() }}</ion-text>
+  }
+
+  <ion-list>
+    <ion-list-header>Add a slot</ion-list-header>
+    <ion-item>
+      <ion-input
+        label="What's needed"
+        labelPlacement="floating"
+        placeholder="e.g. Drinks"
+        [(ngModel)]="newLabel"
+      ></ion-input>
+    </ion-item>
+    <ion-item>
+      <ion-input
+        label="Note (optional)"
+        labelPlacement="floating"
+        placeholder="e.g. 2 bottles"
+        [(ngModel)]="newNote"
+      ></ion-input>
+    </ion-item>
+    <ion-button
+      expand="block"
+      class="ion-margin-top"
+      [disabled]="submitting() || !newLabel.trim()"
+      (click)="addSlot()"
+    >
+      Add slot
+    </ion-button>
+  </ion-list>
+
+  <ion-list>
+    <ion-list-header>Slots</ion-list-header>
+    @if (loading()) {
+      <ion-item>
+        <ion-spinner aria-label="Loading slots"></ion-spinner>
+      </ion-item>
+    } @else {
+      @for (slot of slots(); track slot.id) {
+        <ion-item>
+          <ion-label class="ion-text-wrap">
+            @if (slot.claimedBy; as claimant) {
+              <h3>{{ slot.label }} — {{ claimant.label }}</h3>
+            } @else {
+              <h3>{{ slot.label }}</h3>
+              <ion-note color="success">Open</ion-note>
+            }
+            @if (slot.note) {
+              <p>{{ slot.note }}</p>
+            }
+          </ion-label>
+          @if (!slot.claimedBy) {
+            <ion-button
+              slot="end"
+              [disabled]="submitting()"
+              (click)="claim(slot)"
+            >
+              Claim
+            </ion-button>
+          } @else if (claimedByMe(slot)) {
+            <ion-button
+              slot="end"
+              fill="outline"
+              [disabled]="submitting()"
+              (click)="release(slot)"
+            >
+              Release
+            </ion-button>
+          }
+        </ion-item>
+      } @empty {
+        <ion-item>
+          <ion-note>No slots yet.</ion-note>
+        </ion-item>
+      }
+    }
+  </ion-list>
+</ion-content>

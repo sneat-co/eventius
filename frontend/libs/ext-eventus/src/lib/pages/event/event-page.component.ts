@@ -95,6 +95,16 @@ export class EventPageComponent implements OnInit {
     ]);
   }
 
+  protected bringAlong(): void {
+    void this.router.navigate([
+      '/space',
+      this.spaceID(),
+      'events',
+      this.eventID(),
+      'bring-along',
+    ]);
+  }
+
   protected async confirmCancel(): Promise<void> {
     const alert = await this.alertCtrl.create({
       header: 'Cancel event?',
