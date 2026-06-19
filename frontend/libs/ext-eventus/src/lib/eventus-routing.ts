@@ -10,6 +10,13 @@ import { Route } from '@angular/router';
 // follows it anonymously, outside any space.
 export const eventusRoutes: Route[] = [
   {
+    path: 'events',
+    loadComponent: () =>
+      import('./pages/events/events-list-page.component').then(
+        (m) => m.EventsListPageComponent,
+      ),
+  },
+  {
     path: 'events/new',
     loadComponent: () =>
       import('./pages/create-event/create-event-page.component').then(

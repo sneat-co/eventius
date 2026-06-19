@@ -45,6 +45,11 @@ export class EventService {
     return this.http.post<IEvent>(this.eventsUrl(spaceID), request);
   }
 
+  /** List the space's events. (AC: host-creates-event — listable) */
+  listEvents(spaceID: string): Observable<IEvent[]> {
+    return this.http.get<IEvent[]>(this.eventsUrl(spaceID));
+  }
+
   /** Fetch a single event by id. (AC: host-creates-event — retrievable) */
   getEvent(spaceID: string, eventID: string): Observable<IEvent> {
     return this.http.get<IEvent>(this.eventUrl(spaceID, eventID));

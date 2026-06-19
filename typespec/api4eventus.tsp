@@ -116,6 +116,14 @@ interface Events {
   } | ApiError;
 
   /**
+   * List all events of `{spaceID}` (active and cancelled). Caller MUST be a
+   * member of the space. Ordered most-recent-first (by start) by the backend.
+   */
+  @get
+  @route("/spaces/{spaceID}/events")
+  listEvents(@path spaceID: SpaceID): Event[] | ApiError;
+
+  /**
    * Fetch a single event by id. Caller MUST be a member of `{spaceID}`.
    * (AC: host-creates-event — retrievable with entered fields)
    */

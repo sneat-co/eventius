@@ -44,13 +44,13 @@
   <!-- Events of the selected space. -->
   <ion-item
     tappable
-    [routerLink]="spacePageUrl('events/new')"
+    [routerLink]="spacePageUrl('events')"
     routerDirection="root"
     [disabled]="$disabled()"
     (click)="closeMenu()"
   >
     <ion-icon name="list-outline" slot="start" />
-    <ion-label>New event</ion-label>
+    <ion-label>Events</ion-label>
   </ion-item>
 
   <sneat-auth-menu-item />

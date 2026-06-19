@@ -61,6 +61,7 @@ func randomID() string {
 // Register mounts the event routes onto mux. Routes match the frozen contract.
 func (h *Handler) Register(mux *http.ServeMux) {
 	mux.HandleFunc("POST /api4eventus/spaces/{spaceID}/events", h.createEvent)
+	mux.HandleFunc("GET /api4eventus/spaces/{spaceID}/events", h.listEvents)
 	mux.HandleFunc("GET /api4eventus/spaces/{spaceID}/events/{eventID}", h.getEvent)
 	mux.HandleFunc("PUT /api4eventus/spaces/{spaceID}/events/{eventID}", h.updateEvent)
 	mux.HandleFunc("POST /api4eventus/spaces/{spaceID}/events/{eventID}/cancel", h.cancelEvent)
@@ -149,6 +150,23 @@ func (h *Handler) createEvent(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	writeJSON(w, http.StatusCreated, e)
+}
+
+// listEvents returns all events of the space (active and cancelled) ordered
+// most-recent-first by start. The caller must be a member of the space.
+func (h *Handler) listEvents(w http.ResponseWriter, r *http.Request) {
+	spaceID := r.PathValue("spaceID")
+
+	if !h.requireMember(w, r, spaceID) {
+		return
+	}
+
+	events, err := h.store.ListBySpace(r.Context(), spaceID)
+	if err != nil {
+		writeError(w, http.StatusInternalServerError, "internal", "failed to list events")
+		return
+	}
+	writeJSON(w, http.StatusOK, events)
 }
 
 func (h *Handler) getEvent(w http.ResponseWriter, r *http.Request) {
