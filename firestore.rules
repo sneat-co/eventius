@@ -1,0 +1,12 @@
+rules_version = '2';
+
+// Local emulator rules ONLY. Production Firestore security is governed by the
+// shared sneat-eur3-1 project rules, not this file. Open access here keeps the
+// local Auth+Firestore emulator usable for development of eventus.app.
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /{document=**} {
+      allow read, write: if true;
+    }
+  }
+}

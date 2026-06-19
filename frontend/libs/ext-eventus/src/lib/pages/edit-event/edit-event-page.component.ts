@@ -50,6 +50,7 @@ export class EditEventPageComponent implements OnInit {
   private readonly eventService = inject(EventService);
   private readonly router = inject(Router);
 
+  readonly spaceType = input.required<string>();
   readonly spaceID = input.required<string>();
   readonly eventID = input.required<string>();
 
@@ -108,6 +109,7 @@ export class EditEventPageComponent implements OnInit {
         next: (event) => {
           void this.router.navigate([
             '/space',
+            this.spaceType(),
             this.spaceID(),
             'events',
             event.id,

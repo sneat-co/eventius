@@ -9,7 +9,7 @@ export default defineConfig({
     // specs. All assertions still pass; don't let these unhandled async errors
     // fail the run.
     dangerouslyIgnoreUnhandledErrors: true,
-    server: { deps: { inline: [/@ionic/, /ionicons/] } },
+    server: { deps: { inline: [/@ionic/, /ionicons/, /@sneat/] } },
     deps: {
       optimizer: {
         web: { include: ['@ionic/angular', '@ionic/core', 'ionicons'] },

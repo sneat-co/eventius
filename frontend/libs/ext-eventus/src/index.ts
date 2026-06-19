@@ -1,4 +1,6 @@
 export * from './lib/eventus-routing';
+export * from './lib/space-menu/eventus-space-menu.component';
+export * from './lib/pages/rsvp/rsvp-page.component';
 export * from './lib/models/bring-along';
 export * from './lib/models/event';
 export * from './lib/models/invitation';

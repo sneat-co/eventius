@@ -48,6 +48,7 @@ export class EventPageComponent implements OnInit {
   private readonly router = inject(Router);
   private readonly alertCtrl = inject(AlertController);
 
+  readonly spaceType = input.required<string>();
   readonly spaceID = input.required<string>();
   readonly eventID = input.required<string>();
 
@@ -78,6 +79,7 @@ export class EventPageComponent implements OnInit {
   protected edit(): void {
     void this.router.navigate([
       '/space',
+      this.spaceType(),
       this.spaceID(),
       'events',
       this.eventID(),
@@ -88,6 +90,7 @@ export class EventPageComponent implements OnInit {
   protected manageInvitees(): void {
     void this.router.navigate([
       '/space',
+      this.spaceType(),
       this.spaceID(),
       'events',
       this.eventID(),
@@ -98,6 +101,7 @@ export class EventPageComponent implements OnInit {
   protected shareLinks(): void {
     void this.router.navigate([
       '/space',
+      this.spaceType(),
       this.spaceID(),
       'events',
       this.eventID(),
@@ -108,6 +112,7 @@ export class EventPageComponent implements OnInit {
   protected responses(): void {
     void this.router.navigate([
       '/space',
+      this.spaceType(),
       this.spaceID(),
       'events',
       this.eventID(),
@@ -118,6 +123,7 @@ export class EventPageComponent implements OnInit {
   protected bringAlong(): void {
     void this.router.navigate([
       '/space',
+      this.spaceType(),
       this.spaceID(),
       'events',
       this.eventID(),

@@ -48,6 +48,7 @@ export class CreateEventPageComponent {
   private readonly router = inject(Router);
 
   /** Host space the event is created in (from the route). */
+  readonly spaceType = input.required<string>();
   readonly spaceID = input.required<string>();
 
   protected title = '';
@@ -87,6 +88,7 @@ export class CreateEventPageComponent {
       next: (event) => {
         void this.router.navigate([
           '/space',
+          this.spaceType(),
           this.spaceID(),
           'events',
           event.id,
