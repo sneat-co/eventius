@@ -10,7 +10,7 @@ import (
 
 	"github.com/dal-go/dalgo/adapters/dalgo2memory"
 
-	"github.com/sneat-co/eventus/backend/internal/eventus"
+	"github.com/sneat-co/eventus/backend/eventus"
 )
 
 // newSlotStore returns a SlotStore backed by a fresh in-memory DB.

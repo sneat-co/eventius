@@ -3,7 +3,7 @@
 // It exposes the event aggregate endpoints (create / get / update / cancel)
 // plus a health check. Persistence currently uses dalgo's in-memory database;
 // the Firestore binding and the live spaceus membership / bearer-token
-// identity adapters are TODOs (see internal/eventus/adapters.go).
+// identity adapters are TODOs (see eventus/adapters.go).
 package main
 
 import (
@@ -13,7 +13,7 @@ import (
 
 	"github.com/dal-go/dalgo/adapters/dalgo2memory"
 
-	"github.com/sneat-co/eventus/backend/internal/eventus"
+	"github.com/sneat-co/eventus/backend/eventus"
 	"github.com/sneat-co/eventus/backend/internal/health"
 )
 

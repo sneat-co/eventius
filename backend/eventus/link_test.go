@@ -8,7 +8,7 @@ import (
 
 	"github.com/dal-go/dalgo/adapters/dalgo2memory"
 
-	"github.com/sneat-co/eventus/backend/internal/eventus"
+	"github.com/sneat-co/eventus/backend/eventus"
 )
 
 // createInvitation adds a family invitation to the event and returns its id.
