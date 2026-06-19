@@ -11,7 +11,7 @@ import (
 
 	"github.com/dal-go/dalgo/adapters/dalgo2memory"
 
-	"github.com/sneat-co/eventus/backend/internal/eventus"
+	"github.com/sneat-co/eventus/backend/eventus"
 )
 
 // testPublicBaseURL is the deterministic base used to build RSVP link URLs in
