@@ -1,0 +1,37 @@
+<ion-header>
+  <ion-toolbar>
+    <ion-buttons slot="start">
+      <ion-menu-button></ion-menu-button>
+    </ion-buttons>
+    <ion-title>Events</ion-title>
+    <ion-buttons slot="end">
+      <ion-button [routerLink]="newEventLink()">New event</ion-button>
+    </ion-buttons>
+  </ion-toolbar>
+</ion-header>
+
+<ion-content class="ion-padding">
+  @if (loading()) {
+    <ion-spinner aria-label="Loading events"></ion-spinner>
+  } @else if (error()) {
+    <ion-text color="danger">{{ error() }}</ion-text>
+  } @else if (events(); as list) {
+    @if (list.length === 0) {
+      <ion-text>No events yet</ion-text>
+    } @else {
+      <ion-list>
+        @for (ev of list; track ev.id) {
+          <ion-item [routerLink]="eventLink(ev.id)" tappable>
+            <ion-label>
+              <h2>{{ ev.title }}</h2>
+              <p>{{ ev.start | date: 'medium' }}</p>
+            </ion-label>
+            @if (ev.status === 'cancelled') {
+              <ion-note slot="end" color="danger">Cancelled</ion-note>
+            }
+          </ion-item>
+        }
+      </ion-list>
+    }
+  }
+</ion-content>
