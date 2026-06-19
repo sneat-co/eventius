@@ -49,6 +49,16 @@ describe('EventService', () => {
     req.flush(sampleEvent);
   });
 
+  it('GETs the list of events', () => {
+    service.listEvents('space1').subscribe((events) =>
+      expect(events).toEqual([sampleEvent]),
+    );
+
+    const req = httpMock.expectOne('/api4eventus/spaces/space1/events');
+    expect(req.request.method).toBe('GET');
+    req.flush([sampleEvent]);
+  });
+
   it('GETs a single event', () => {
     service.getEvent('space1', 'evt1').subscribe((event) =>
       expect(event).toEqual(sampleEvent),
