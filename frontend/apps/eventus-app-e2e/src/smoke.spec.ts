@@ -23,14 +23,14 @@ test('app boots and redirects unauthenticated user to login', async ({
   );
 });
 
-test('space-scoped calendar route loads without crashing', async ({ page }) => {
+test('space-scoped events route loads without crashing', async ({ page }) => {
   const pageErrors: string[] = [];
   page.on('pageerror', (e) => pageErrors.push(String(e)));
 
-  // Lazy-loads the eventus space shell + the schedulus calendar route.
-  // Unauthenticated, this redirects to login; the assertion is that the app
-  // handles it without throwing.
-  await page.goto('/space/family/smoke-test-space/calendar');
+  // Lazy-loads the eventus space shell + the events list (the space's main
+  // page). Unauthenticated, this redirects to login; the assertion is that the
+  // app handles it without throwing.
+  await page.goto('/space/family/smoke-test-space/events');
 
   await expect(page.locator('eventus-root')).toBeAttached();
 
