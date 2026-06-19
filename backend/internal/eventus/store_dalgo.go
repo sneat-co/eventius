@@ -3,6 +3,8 @@ package eventus
 import (
 	"context"
 	"fmt"
+	"reflect"
+	"sort"
 	"time"
 
 	"github.com/dal-go/dalgo/dal"
@@ -11,7 +13,13 @@ import (
 // eventDBO is the persisted representation of an Event. It is distinct from the
 // API wire shape (Event) so it can store host/audit fields like createdBy that
 // are not serialised to API responses.
+//
+// SpaceID is denormalised onto the record so the list-by-space query can filter
+// by the owning space (Firestore scopes sub-collection queries by the parent
+// path; the in-memory adapter keys collections by name only, so this field
+// keeps the two backends consistent — same rationale as invitationDBO).
 type eventDBO struct {
+	SpaceID     string    `json:"spaceID"`
 	Title       string    `json:"title"`
 	Start       time.Time `json:"start"`
 	Location    string    `json:"location"`
@@ -24,6 +32,7 @@ type eventDBO struct {
 
 func toDBO(e Event) eventDBO {
 	return eventDBO{
+		SpaceID:     e.SpaceID,
 		Title:       e.Title,
 		Start:       e.Start,
 		Location:    e.Location,
@@ -69,6 +78,14 @@ func eventKey(spaceID, eventID string) *dal.Key {
 	spaceKey := dal.NewKeyWithID(spacesCollection, spaceID)
 	moduleKey := dal.NewKeyWithParentAndID(spaceKey, extCollection, moduleID)
 	return dal.NewKeyWithParentAndID(moduleKey, eventsCollection, eventID)
+}
+
+// eventsCollectionRef is the dalgo collection ref for a space's events,
+// parented at /spaces/{spaceID}/ext/eventus.
+func eventsCollectionRef(spaceID string) dal.CollectionRef {
+	spaceKey := dal.NewKeyWithID(spacesCollection, spaceID)
+	moduleKey := dal.NewKeyWithParentAndID(spaceKey, extCollection, moduleID)
+	return dal.NewCollectionRef(eventsCollection, "", moduleKey)
 }
 
 // dalgoStore is an EventStore backed by a dalgo dal.DB. Tests use dalgo's
@@ -120,4 +137,28 @@ func (s *dalgoStore) Get(ctx context.Context, spaceID, eventID string) (Event, e
 		return Event{}, err
 	}
 	return dbo.toEvent(spaceID, eventID), nil
+}
+
+func (s *dalgoStore) ListBySpace(ctx context.Context, spaceID string) ([]Event, error) {
+	q := dal.From(eventsCollectionRef(spaceID)).NewQuery().
+		WhereField("spaceID", dal.Equal, spaceID).
+		SelectIntoRecord(func() dal.Record {
+			return dal.NewRecordWithIncompleteKey(eventsCollection, reflect.String, new(eventDBO))
+		})
+
+	records, err := dal.ExecuteQueryAndReadAllToRecords(ctx, q, s.db)
+	if err != nil {
+		return nil, fmt.Errorf("failed to list events: %w", err)
+	}
+	events := make([]Event, 0, len(records))
+	for _, rec := range records {
+		id, _ := rec.Key().ID.(string)
+		dbo := rec.Data().(*eventDBO)
+		events = append(events, dbo.toEvent(spaceID, id))
+	}
+	// Order most-recent-first by start, deterministically.
+	sort.Slice(events, func(i, j int) bool {
+		return events[i].Start.After(events[j].Start)
+	})
+	return events, nil
 }
