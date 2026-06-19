@@ -1,19 +1,20 @@
 name: Deploy eventus-app
 
 # Builds eventus-app and deploys it to the Firebase Hosting "eventus-app" site
-# (project sneat-eur3-1) on main, AFTER the "CI" workflow succeeds — so
-# a red build never ships. Manual dispatch also available.
+# (project sneat-eur3-1). Manual dispatch only.
+#
+# PAUSED: the automatic on-CI-success deploy is intentionally disabled. Eventus
+# ships as part of sneat-app for now, and eventus-app is kept as a local-testing
+# surface only — so it is not auto-deployed. The deploy recipe is retained and
+# can still be run on demand via "Run workflow" (workflow_dispatch); re-add the
+# `workflow_run` trigger below to resume automatic deploys.
 #
 # Auth is keyless via Workload Identity Federation: GitHub OIDC -> GCP service
 # account deployer-to-gae (the org's shared deployer) through the org-wide
-# "sneat-co" WIF provider. No secrets. (sneat-co/eventus must be bound to the SA.)
+# "sneat-co" WIF provider. No secrets. (sneat-co/eventus is bound to the SA.)
 
 on:
   workflow_dispatch:
-  workflow_run:
-    workflows: ['CI']
-    types: [completed]
-    branches: [main]
 
 permissions:
   contents: read
