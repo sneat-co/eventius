@@ -29,19 +29,8 @@
     </ion-select>
   </ion-item>
 
-  <!-- Calendar: the space's main page (schedulus). -->
-  <ion-item
-    tappable
-    [routerLink]="spacePageUrl('calendar')"
-    routerDirection="root"
-    [disabled]="$disabled()"
-    (click)="closeMenu()"
-  >
-    <ion-icon name="calendar-outline" slot="start" />
-    <ion-label>Calendar</ion-label>
-  </ion-item>
-
-  <!-- Events of the selected space. -->
+  <!-- Events of the selected space. (No Calendar here — the calendar lives in
+       the Calendarius extension, not eventus.) -->
   <ion-item
     tappable
     [routerLink]="spacePageUrl('events')"

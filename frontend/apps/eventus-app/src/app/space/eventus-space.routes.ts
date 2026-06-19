@@ -1,13 +1,11 @@
 import { Route } from '@angular/router';
-import { calendariumRoutes } from '@sneat/extensions-schedulus-main';
 import { SpaceComponentBaseParams } from '@sneat/space-components';
 
 // Thin, eventus-only space shell. It provides SpaceComponentBaseParams (which
 // resolves the active space from the :spaceType/:spaceID route params) to all
-// children, then mounts the schedulus calendar (the space's main page) + the
-// eventus host pages — unlike sneat-app's @sneat/space-pages, which bundles
-// every extension. This keeps eventus.app decoupled while reusing the published
-// @sneat context wiring.
+// children, then mounts the eventus host pages. The calendar is intentionally
+// NOT mounted here — it belongs to the Calendarius extension (and sneat-app),
+// not to eventus.
 //
 // @sneat/extension-eventus is referenced ONLY via dynamic import() here: the
 // public RSVP route in app.routes lazy-loads RsvpPageComponent from the same
@@ -19,10 +17,9 @@ export const eventusSpaceRoutes: Route[] = [
     providers: [SpaceComponentBaseParams],
     children: [
       {
-        // eventus-specific side menu (space selector + Calendar/Events nav)
-        // instead of the generic SpaceMenuComponent, which hardcodes every
-        // sneat-app extension (Assets, Budget, Contacts, …) — none of which
-        // exist here.
+        // eventus-specific side menu (space selector + Events nav) instead of
+        // the generic SpaceMenuComponent, which hardcodes every sneat-app
+        // extension (Assets, Budget, Contacts, …) — none of which exist here.
         path: '',
         outlet: 'menu',
         loadComponent: () =>
@@ -31,12 +28,11 @@ export const eventusSpaceRoutes: Route[] = [
           ),
       },
       {
-        // The schedulus calendar is the space's main page.
+        // The events list is the space's main page for eventus.
         path: '',
         pathMatch: 'full',
-        redirectTo: 'calendar',
+        redirectTo: 'events',
       },
-      ...calendariumRoutes,
       {
         // eventus host pages (events, invitees, share-links, responses,
         // bring-along), mounted at this same space level via their relative
