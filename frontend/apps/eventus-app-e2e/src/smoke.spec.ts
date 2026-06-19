@@ -27,7 +27,7 @@ test('space-scoped calendar route loads without crashing', async ({ page }) => {
   const pageErrors: string[] = [];
   page.on('pageerror', (e) => pageErrors.push(String(e)));
 
-  // Lazy-loads the eventus space shell + the schedulus calendar route.
+  // Lazy-loads the eventus space shell + the calendarius calendar route.
   // Unauthenticated, this redirects to login; the assertion is that the app
   // handles it without throwing.
   await page.goto('/space/family/smoke-test-space/calendar');

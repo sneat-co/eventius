@@ -25,7 +25,7 @@ export const appRoutes: Route[] = [
     data: { title: 'RSVP' },
   },
   {
-    // Space-scoped routes host the eventus pages + the schedulus calendar,
+    // Space-scoped routes host the eventus pages + the calendarius calendar,
     // mirroring sneat-app's space/:spaceType/:spaceID mount point.
     path: 'space/:spaceType/:spaceID',
     loadChildren: () =>

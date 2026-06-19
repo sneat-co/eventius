@@ -1,10 +1,10 @@
 import { Route } from '@angular/router';
-import { calendariumRoutes } from '@sneat/extensions-schedulus-main';
+import { calendariusRoutes } from '@sneat/extensions-calendarius-main';
 import { SpaceComponentBaseParams } from '@sneat/space-components';
 
 // Thin, eventus-only space shell. It provides SpaceComponentBaseParams (which
 // resolves the active space from the :spaceType/:spaceID route params) to all
-// children, then mounts the schedulus calendar (the space's main page) + the
+// children, then mounts the calendarius calendar (the space's main page) + the
 // eventus host pages — unlike sneat-app's @sneat/space-pages, which bundles
 // every extension. This keeps eventus.app decoupled while reusing the published
 // @sneat context wiring.
@@ -31,12 +31,12 @@ export const eventusSpaceRoutes: Route[] = [
           ),
       },
       {
-        // The schedulus calendar is the space's main page.
+        // The calendarius calendar is the space's main page.
         path: '',
         pathMatch: 'full',
         redirectTo: 'calendar',
       },
-      ...calendariumRoutes,
+      ...calendariusRoutes,
       {
         // eventus host pages (events, invitees, share-links, responses,
         // bring-along), mounted at this same space level via their relative
