@@ -10,6 +10,13 @@ import { Route } from '@angular/router';
 // follows it anonymously, outside any space.
 export const eventusRoutes: Route[] = [
   {
+    // The space menu links to spacePageUrl('eventus'); land that on the events
+    // list (the section's home). Sub-flows live under 'events/...'.
+    path: 'eventus',
+    pathMatch: 'full',
+    redirectTo: 'events',
+  },
+  {
     path: 'events',
     loadComponent: () =>
       import('./pages/events/events-list-page.component').then(
