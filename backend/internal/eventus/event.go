@@ -46,4 +46,7 @@ type EventStore interface {
 	Create(ctx context.Context, e Event) error
 	Get(ctx context.Context, spaceID, eventID string) (Event, error)
 	Update(ctx context.Context, e Event) error
+	// ListBySpace returns all events of a space ordered most-recent-first by
+	// start. It returns an empty slice (not nil) when the space has no events.
+	ListBySpace(ctx context.Context, spaceID string) ([]Event, error)
 }
