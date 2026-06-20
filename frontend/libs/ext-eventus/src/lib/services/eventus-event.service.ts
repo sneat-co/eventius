@@ -2,9 +2,18 @@ import { Injectable, Injector, inject } from '@angular/core';
 import { Firestore as AngularFirestore } from '@angular/fire/firestore';
 import { SneatApiService } from '@sneat/api';
 import { IIdAndBriefAndDbo } from '@sneat/core';
+import {
+  IHappeningBrief,
+  IHappeningDbo,
+} from '@sneat/extension-calendarius-core';
 import { ModuleSpaceItemService } from '@sneat/space-services';
-import { Observable } from 'rxjs';
-import { IEventusEventBrief, IEventusEventDbo } from '../models/eventus-event';
+import { Observable, combineLatest, map } from 'rxjs';
+import {
+  IEventusEventBrief,
+  IEventusEventDbo,
+  IEventusEventListItem,
+  selectEventListItems,
+} from '../models/eventus-event';
 
 /**
  * Firestore-direct access to the eventus hosting overlays in a space — the
@@ -25,12 +34,44 @@ export class EventusEventService {
     IEventusEventDbo
   >;
 
+  // Happenings live in the Calendarius module; an eventus event IS a single
+  // happening, read Firestore-direct via the same shared abstraction.
+  private readonly happenings: ModuleSpaceItemService<
+    IHappeningBrief,
+    IHappeningDbo
+  >;
+
   constructor() {
     const afs = inject(AngularFirestore);
+    const injector = inject(Injector);
     this.spaceItemService = new ModuleSpaceItemService<
       IEventusEventBrief,
       IEventusEventDbo
-    >(inject(Injector), 'eventus', 'events', afs, this.sneatApiService);
+    >(injector, 'eventus', 'events', afs, this.sneatApiService);
+    this.happenings = new ModuleSpaceItemService<IHappeningBrief, IHappeningDbo>(
+      injector,
+      'calendarius',
+      'happenings',
+      afs,
+      this.sneatApiService,
+    );
+  }
+
+  /**
+   * The space's eventus events: single happenings that have an eventus overlay,
+   * projected to list rows. Firestore-direct (host/member view).
+   */
+  watchEvents(spaceID: string): Observable<IEventusEventListItem[]> {
+    return combineLatest([
+      this.watchEventOverlays(spaceID),
+      this.happenings.watchModuleSpaceItems<IHappeningDbo>(spaceID, {
+        filter: [{ field: 'type', operator: '==', value: 'single' }],
+      }),
+    ]).pipe(
+      map(([overlays, happenings]) =>
+        selectEventListItems(overlays, happenings),
+      ),
+    );
   }
 
   /**
