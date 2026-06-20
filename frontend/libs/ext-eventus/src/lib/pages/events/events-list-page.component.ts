@@ -1,5 +1,13 @@
 import { DatePipe } from '@angular/common';
-import { Component, OnInit, inject, input, signal } from '@angular/core';
+import {
+  Component,
+  DestroyRef,
+  OnInit,
+  inject,
+  input,
+  signal,
+} from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
 import {
   IonButton,
@@ -16,12 +24,13 @@ import {
   IonTitle,
   IonToolbar,
 } from '@ionic/angular/standalone';
-import { IEvent } from '../../models/event';
-import { EventService } from '../../services/event.service';
-import { extractErrorMessage } from '../../services/api-error';
+import { IEventusEventListItem } from '../../models/eventus-event';
+import { EventusEventService } from '../../services/eventus-event.service';
 
-// Host screen listing the space's events (GET). Each row links to the event
-// view page; a header action opens the create page. (AC: host-creates-event)
+// Host screen listing the space's events. An eventus event IS a single
+// Calendarius happening that has an eventus overlay; events are read
+// Firestore-direct (host/member view). Each row links to the event view page; a
+// header action opens the create page. (AC: host-creates-event)
 @Component({
   selector: 'eventus-events-list-page',
   templateUrl: './events-list-page.component.html',
@@ -44,12 +53,15 @@ import { extractErrorMessage } from '../../services/api-error';
   ],
 })
 export class EventsListPageComponent implements OnInit {
-  private readonly eventService = inject(EventService);
+  private readonly eventusEventService = inject(EventusEventService);
+  private readonly destroyRef = inject(DestroyRef);
 
   readonly spaceType = input.required<string>();
   readonly spaceID = input.required<string>();
 
-  protected readonly events = signal<IEvent[] | undefined>(undefined);
+  protected readonly events = signal<IEventusEventListItem[] | undefined>(
+    undefined,
+  );
   protected readonly loading = signal(true);
   protected readonly error = signal<string | undefined>(undefined);
 
@@ -60,16 +72,19 @@ export class EventsListPageComponent implements OnInit {
   private load(): void {
     this.loading.set(true);
     this.error.set(undefined);
-    this.eventService.listEvents(this.spaceID()).subscribe({
-      next: (events) => {
-        this.events.set(events);
-        this.loading.set(false);
-      },
-      error: (err: unknown) => {
-        this.loading.set(false);
-        this.error.set(extractErrorMessage(err, 'Failed to load events.'));
-      },
-    });
+    this.eventusEventService
+      .watchEvents(this.spaceID())
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (events) => {
+          this.events.set(events);
+          this.loading.set(false);
+        },
+        error: () => {
+          this.loading.set(false);
+          this.error.set('Failed to load events.');
+        },
+      });
   }
 
   protected eventLink(eventID: string): unknown[] {
