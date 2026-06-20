@@ -49,6 +49,15 @@
       [(ngModel)]="start"
       presentation="date-time"
     ></ion-datetime>
+    <ion-item>
+      <ion-input
+        label="Duration (minutes)"
+        labelPlacement="stacked"
+        type="number"
+        min="1"
+        [(ngModel)]="durationMinutes"
+      ></ion-input>
+    </ion-item>
   </ion-list>
 
   @if (error()) {

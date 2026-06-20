@@ -50,6 +50,22 @@ export interface ICreateEventRequest {
 
   /** Optional free-text description. */
   description?: string;
+
+  /**
+   * Event length in minutes. Optional — when omitted the backend's calendarius
+   * facade applies its default (60m).
+   */
+  durationMinutes?: number;
+}
+
+/**
+ * Response of the create-event endpoint. The event itself is read
+ * Firestore-direct (happening + overlay); the create response only identifies
+ * the new happening so the UI can navigate to it.
+ */
+export interface ICreateEventResponse {
+  /** New event/happening id. */
+  readonly id: string;
 }
 
 /**
