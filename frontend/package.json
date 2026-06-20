@@ -35,6 +35,7 @@
     "@sneat/datagrid": "0.11.0",
     "@sneat/dto": "0.11.0",
     "@sneat/ext-assetus-components": "0.11.0",
+    "@sneat/extension-calendarius-core": "0.12.0",
     "@sneat/grid": "0.11.0",
     "@sneat/logging": "0.12.0",
     "@sneat/mod-assetus-core": "0.11.0",

@@ -20,6 +20,7 @@
     "@sneat/contactus-services": "0.11.0",
     "@sneat/core": "0.11.0",
     "@sneat/dto": "0.11.0",
+    "@sneat/extension-calendarius-core": "0.12.0",
     "@sneat/space-components": "0.11.0",
     "@sneat/space-services": "0.11.0",
     "@sneat/space-models": "0.11.0",
