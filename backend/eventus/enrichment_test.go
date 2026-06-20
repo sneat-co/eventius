@@ -33,7 +33,7 @@ func TestSubmitRsvp_AccountEnrichesGraphAnonymousDoesNot(t *testing.T) {
 	}
 
 	// Account submit (valid bearer => responder userID = guest).
-	acct := doReq(t, http.MethodPost, srv.URL+"/api4eventus/rsvp/"+token, guest, body)
+	acct := doReq(t, http.MethodPost, srv.URL+"/v0/api4eventus/rsvp/"+token, guest, body)
 	if acct.StatusCode != http.StatusCreated {
 		t.Fatalf("account submit: expected 201, got %d", acct.StatusCode)
 	}
@@ -43,7 +43,7 @@ func TestSubmitRsvp_AccountEnrichesGraphAnonymousDoesNot(t *testing.T) {
 	}
 
 	// Anonymous submit (no bearer) against the same token/event.
-	anon := doReq(t, http.MethodPost, srv.URL+"/api4eventus/rsvp/"+token, "", body)
+	anon := doReq(t, http.MethodPost, srv.URL+"/v0/api4eventus/rsvp/"+token, "", body)
 	if anon.StatusCode != http.StatusCreated {
 		t.Fatalf("anonymous submit: expected 201, got %d", anon.StatusCode)
 	}
@@ -87,7 +87,7 @@ func TestSubmitRsvp_AnonymousDoesNotEnrichGraph(t *testing.T) {
 	eventID := createEventForInvites(t, store, space, host)
 	token := issueOpenToken(t, srv.URL, space, eventID, host)
 
-	resp := doReq(t, http.MethodPost, srv.URL+"/api4eventus/rsvp/"+token, "", map[string]any{
+	resp := doReq(t, http.MethodPost, srv.URL+"/v0/api4eventus/rsvp/"+token, "", map[string]any{
 		"status": "yes", "adults": 1, "children": 0, "selfIdentifiedName": "Jordan Rivera",
 	})
 	if resp.StatusCode != http.StatusCreated {

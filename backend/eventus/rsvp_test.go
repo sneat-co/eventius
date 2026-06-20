@@ -11,7 +11,7 @@ import (
 func issueOpenToken(t *testing.T, srvURL, space, eventID, host string) string {
 	t.Helper()
 	resp := doReq(t, http.MethodPost,
-		srvURL+"/api4eventus/spaces/"+space+"/events/"+eventID+"/open-link", host, nil)
+		srvURL+"/v0/api4eventus/spaces/"+space+"/events/"+eventID+"/open-link", host, nil)
 	if resp.StatusCode != http.StatusOK {
 		t.Fatalf("issue open link: expected 200, got %d", resp.StatusCode)
 	}
@@ -22,7 +22,7 @@ func issueOpenToken(t *testing.T, srvURL, space, eventID, host string) string {
 func issueInviteeToken(t *testing.T, srvURL, space, eventID, invID, host string) string {
 	t.Helper()
 	resp := doReq(t, http.MethodPost,
-		srvURL+"/api4eventus/spaces/"+space+"/events/"+eventID+"/invitations/"+invID+"/link", host, nil)
+		srvURL+"/v0/api4eventus/spaces/"+space+"/events/"+eventID+"/invitations/"+invID+"/link", host, nil)
 	if resp.StatusCode != http.StatusOK {
 		t.Fatalf("issue invitee link: expected 200, got %d", resp.StatusCode)
 	}
@@ -33,7 +33,7 @@ func issueInviteeToken(t *testing.T, srvURL, space, eventID, invID, host string)
 func listRsvps(t *testing.T, srvURL, space, eventID, bearer string) *http.Response {
 	t.Helper()
 	return doReq(t, http.MethodGet,
-		srvURL+"/api4eventus/spaces/"+space+"/events/"+eventID+"/rsvps", bearer, nil)
+		srvURL+"/v0/api4eventus/spaces/"+space+"/events/"+eventID+"/rsvps", bearer, nil)
 }
 
 func decodeRsvpList(t *testing.T, resp *http.Response) []map[string]any {
@@ -60,7 +60,7 @@ func TestSubmitRsvp_FullFieldsCapturedAndVisibleToHost(t *testing.T) {
 	token := issueInviteeToken(t, srv.URL, space, eventID, invID, host)
 
 	// Anonymous submit (no bearer) against the per-invitee token.
-	resp := doReq(t, http.MethodPost, srv.URL+"/api4eventus/rsvp/"+token, "", map[string]any{
+	resp := doReq(t, http.MethodPost, srv.URL+"/v0/api4eventus/rsvp/"+token, "", map[string]any{
 		"status": "yes", "adults": 2, "children": 1,
 		"dietary": "nut allergy", "comment": "Can't wait!",
 	})
@@ -101,7 +101,7 @@ func TestSubmitRsvp_NoForcesHeadcountZero(t *testing.T) {
 	eventID := createEventForInvites(t, store, space, host)
 	token := issueOpenToken(t, srv.URL, space, eventID, host)
 
-	resp := doReq(t, http.MethodPost, srv.URL+"/api4eventus/rsvp/"+token, "", map[string]any{
+	resp := doReq(t, http.MethodPost, srv.URL+"/v0/api4eventus/rsvp/"+token, "", map[string]any{
 		"status": "no", "adults": 3, "children": 2, "selfIdentifiedName": "Jordan Rivera",
 	})
 	if resp.StatusCode != http.StatusCreated {
@@ -137,7 +137,7 @@ func TestSubmitRsvp_AnonymousDoesNotJoinSpace(t *testing.T) {
 
 	before := snapshotMembers(members)
 
-	resp := doReq(t, http.MethodPost, srv.URL+"/api4eventus/rsvp/"+token, "", map[string]any{
+	resp := doReq(t, http.MethodPost, srv.URL+"/v0/api4eventus/rsvp/"+token, "", map[string]any{
 		"status": "yes", "adults": 1, "children": 0, "selfIdentifiedName": "Jordan Rivera",
 	})
 	if resp.StatusCode != http.StatusCreated {
@@ -164,7 +164,7 @@ func TestSubmitRsvp_BearerSetsViaAccountTrue(t *testing.T) {
 	eventID := createEventForInvites(t, store, space, host)
 	token := issueOpenToken(t, srv.URL, space, eventID, host)
 
-	resp := doReq(t, http.MethodPost, srv.URL+"/api4eventus/rsvp/"+token, guest, map[string]any{
+	resp := doReq(t, http.MethodPost, srv.URL+"/v0/api4eventus/rsvp/"+token, guest, map[string]any{
 		"status": "yes", "adults": 1, "children": 0, "selfIdentifiedName": "Jordan Rivera",
 	})
 	if resp.StatusCode != http.StatusCreated {
@@ -180,7 +180,7 @@ func TestSubmitRsvp_UnknownToken404(t *testing.T) {
 	clk := &fixedClock{t: time.Date(2026, 6, 18, 12, 0, 0, 0, time.UTC)}
 	srv, _ := newTestServer(t, map[string]bool{host + "@" + space: true}, clk)
 
-	resp := doReq(t, http.MethodPost, srv.URL+"/api4eventus/rsvp/does-not-exist", "", map[string]any{
+	resp := doReq(t, http.MethodPost, srv.URL+"/v0/api4eventus/rsvp/does-not-exist", "", map[string]any{
 		"status": "yes", "adults": 1, "children": 0,
 	})
 	if resp.StatusCode != http.StatusNotFound {
@@ -197,13 +197,13 @@ func TestSubmitRsvp_CancelledEventClosed(t *testing.T) {
 	token := issueOpenToken(t, srv.URL, space, eventID, host)
 
 	cancel := doReq(t, http.MethodPost,
-		srv.URL+"/api4eventus/spaces/"+space+"/events/"+eventID+"/cancel", host, nil)
+		srv.URL+"/v0/api4eventus/spaces/"+space+"/events/"+eventID+"/cancel", host, nil)
 	if cancel.StatusCode != http.StatusOK {
 		t.Fatalf("cancel event: expected 200, got %d", cancel.StatusCode)
 	}
 	cancel.Body.Close()
 
-	resp := doReq(t, http.MethodPost, srv.URL+"/api4eventus/rsvp/"+token, "", map[string]any{
+	resp := doReq(t, http.MethodPost, srv.URL+"/v0/api4eventus/rsvp/"+token, "", map[string]any{
 		"status": "yes", "adults": 1, "children": 0,
 	})
 	if resp.StatusCode != http.StatusConflict {
@@ -236,7 +236,7 @@ func TestListRsvps_RequiresMembership(t *testing.T) {
 // updateRsvp PUTs a new body against an existing RSVP via the token.
 func updateRsvp(t *testing.T, srvURL, token, rsvpID, bearer string, body map[string]any) *http.Response {
 	t.Helper()
-	return doReq(t, http.MethodPut, srvURL+"/api4eventus/rsvp/"+token+"/"+rsvpID, bearer, body)
+	return doReq(t, http.MethodPut, srvURL+"/v0/api4eventus/rsvp/"+token+"/"+rsvpID, bearer, body)
 }
 
 // AC: attribution-by-link-type
@@ -251,7 +251,7 @@ func TestSubmitRsvp_PerInviteeAttributesToInvitation(t *testing.T) {
 	invID := createInvitation(t, srv.URL, space, eventID, host, family)
 	token := issueInviteeToken(t, srv.URL, space, eventID, invID, host)
 
-	resp := doReq(t, http.MethodPost, srv.URL+"/api4eventus/rsvp/"+token, "", map[string]any{
+	resp := doReq(t, http.MethodPost, srv.URL+"/v0/api4eventus/rsvp/"+token, "", map[string]any{
 		"status": "yes", "adults": 1, "children": 0,
 		// A self-identified name on a per-invitee token MUST be ignored.
 		"selfIdentifiedName": "Should Be Ignored",
@@ -280,7 +280,7 @@ func TestSubmitRsvp_OpenLinkRequiresSelfIdentifiedName(t *testing.T) {
 	token := issueOpenToken(t, srv.URL, space, eventID, host)
 
 	// Missing name -> 400.
-	missing := doReq(t, http.MethodPost, srv.URL+"/api4eventus/rsvp/"+token, "", map[string]any{
+	missing := doReq(t, http.MethodPost, srv.URL+"/v0/api4eventus/rsvp/"+token, "", map[string]any{
 		"status": "yes", "adults": 1, "children": 0,
 	})
 	if missing.StatusCode != http.StatusBadRequest {
@@ -289,7 +289,7 @@ func TestSubmitRsvp_OpenLinkRequiresSelfIdentifiedName(t *testing.T) {
 	missing.Body.Close()
 
 	// Blank name -> 400.
-	blank := doReq(t, http.MethodPost, srv.URL+"/api4eventus/rsvp/"+token, "", map[string]any{
+	blank := doReq(t, http.MethodPost, srv.URL+"/v0/api4eventus/rsvp/"+token, "", map[string]any{
 		"status": "yes", "adults": 1, "children": 0, "selfIdentifiedName": "  ",
 	})
 	if blank.StatusCode != http.StatusBadRequest {
@@ -298,7 +298,7 @@ func TestSubmitRsvp_OpenLinkRequiresSelfIdentifiedName(t *testing.T) {
 	blank.Body.Close()
 
 	// With a name -> 201, recorded, invitationID empty.
-	resp := doReq(t, http.MethodPost, srv.URL+"/api4eventus/rsvp/"+token, "", map[string]any{
+	resp := doReq(t, http.MethodPost, srv.URL+"/v0/api4eventus/rsvp/"+token, "", map[string]any{
 		"status": "yes", "adults": 2, "children": 0,
 		"selfIdentifiedName": "Jordan Rivera", "selfIdentifiedFamilyName": "Rivera",
 	})
@@ -334,7 +334,7 @@ func TestSubmitRsvp_PerInviteeResubmitReplacesYesWithNo(t *testing.T) {
 	token := issueInviteeToken(t, srv.URL, space, eventID, invID, host)
 
 	// First: yes with a headcount.
-	first := doReq(t, http.MethodPost, srv.URL+"/api4eventus/rsvp/"+token, "", map[string]any{
+	first := doReq(t, http.MethodPost, srv.URL+"/v0/api4eventus/rsvp/"+token, "", map[string]any{
 		"status": "yes", "adults": 3, "children": 1,
 	})
 	if first.StatusCode != http.StatusCreated {
@@ -343,7 +343,7 @@ func TestSubmitRsvp_PerInviteeResubmitReplacesYesWithNo(t *testing.T) {
 	first.Body.Close()
 
 	// Re-submit: no.
-	second := doReq(t, http.MethodPost, srv.URL+"/api4eventus/rsvp/"+token, "", map[string]any{
+	second := doReq(t, http.MethodPost, srv.URL+"/v0/api4eventus/rsvp/"+token, "", map[string]any{
 		"status": "no", "adults": 3, "children": 1,
 	})
 	if second.StatusCode != http.StatusCreated {
@@ -376,7 +376,7 @@ func TestUpdateRsvp_ReplacesOpenLinkResponseWhileOpen(t *testing.T) {
 	eventID := createEventForInvites(t, store, space, host)
 	token := issueOpenToken(t, srv.URL, space, eventID, host)
 
-	created := decodeEvent(t, doReq(t, http.MethodPost, srv.URL+"/api4eventus/rsvp/"+token, "", map[string]any{
+	created := decodeEvent(t, doReq(t, http.MethodPost, srv.URL+"/v0/api4eventus/rsvp/"+token, "", map[string]any{
 		"status": "yes", "adults": 2, "children": 1, "selfIdentifiedName": "Jordan Rivera",
 	}))
 	rsvpID := created["id"].(string)
@@ -412,13 +412,13 @@ func TestUpdateRsvp_CancelledEvent409(t *testing.T) {
 	eventID := createEventForInvites(t, store, space, host)
 	token := issueOpenToken(t, srv.URL, space, eventID, host)
 
-	created := decodeEvent(t, doReq(t, http.MethodPost, srv.URL+"/api4eventus/rsvp/"+token, "", map[string]any{
+	created := decodeEvent(t, doReq(t, http.MethodPost, srv.URL+"/v0/api4eventus/rsvp/"+token, "", map[string]any{
 		"status": "yes", "adults": 1, "children": 0, "selfIdentifiedName": "Jordan Rivera",
 	}))
 	rsvpID := created["id"].(string)
 
 	cancel := doReq(t, http.MethodPost,
-		srv.URL+"/api4eventus/spaces/"+space+"/events/"+eventID+"/cancel", host, nil)
+		srv.URL+"/v0/api4eventus/spaces/"+space+"/events/"+eventID+"/cancel", host, nil)
 	if cancel.StatusCode != http.StatusOK {
 		t.Fatalf("cancel event: expected 200, got %d", cancel.StatusCode)
 	}

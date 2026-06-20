@@ -199,7 +199,7 @@ func TestCreateEvent_CreatesHappeningAndOverlay(t *testing.T) {
 	defer srv.Close()
 
 	start := time.Date(2026, 7, 1, 17, 30, 0, 0, time.UTC)
-	resp := doReq(t, http.MethodPost, srv.URL+"/api4eventus/spaces/"+space+"/events", host, map[string]any{
+	resp := doReq(t, http.MethodPost, srv.URL+"/v0/api4eventus/spaces/"+space+"/events", host, map[string]any{
 		"title":           "Sophie's 10th Birthday",
 		"start":           start.Format(time.RFC3339),
 		"location":        "123 Party Lane",
@@ -250,7 +250,7 @@ func TestCreateEvent_RejectsEmptyTitleOrLocation(t *testing.T) {
 		{"title": "x", "location": "", "start": time.Now().Format(time.RFC3339)},
 	}
 	for _, body := range cases {
-		resp := doReq(t, http.MethodPost, srv.URL+"/api4eventus/spaces/"+space+"/events", host, body)
+		resp := doReq(t, http.MethodPost, srv.URL+"/v0/api4eventus/spaces/"+space+"/events", host, body)
 		if resp.StatusCode != http.StatusBadRequest {
 			t.Fatalf("expected 400 for %#v, got %d", body, resp.StatusCode)
 		}
@@ -263,7 +263,7 @@ func TestCreateEvent_RejectsNonMember(t *testing.T) {
 	clk := &fixedClock{t: time.Now().UTC()}
 	srv, _ := newTestServer(t, map[string]bool{}, clk) // nobody is a member
 
-	resp := doReq(t, http.MethodPost, srv.URL+"/api4eventus/spaces/"+space+"/events", "stranger", map[string]any{
+	resp := doReq(t, http.MethodPost, srv.URL+"/v0/api4eventus/spaces/"+space+"/events", "stranger", map[string]any{
 		"title": "x", "location": "y", "start": time.Now().Format(time.RFC3339),
 	})
 	if resp.StatusCode != http.StatusForbidden {
@@ -277,7 +277,7 @@ func TestCreateEvent_RejectsUnauthenticated(t *testing.T) {
 	clk := &fixedClock{t: time.Now().UTC()}
 	srv, _ := newTestServer(t, map[string]bool{}, clk)
 
-	resp := doReq(t, http.MethodPost, srv.URL+"/api4eventus/spaces/"+space+"/events", "", map[string]any{
+	resp := doReq(t, http.MethodPost, srv.URL+"/v0/api4eventus/spaces/"+space+"/events", "", map[string]any{
 		"title": "x", "location": "y", "start": time.Now().Format(time.RFC3339),
 	})
 	if resp.StatusCode != http.StatusUnauthorized {
@@ -302,7 +302,7 @@ func TestOnlyHostEdits(t *testing.T) {
 	origStart := time.Date(2026, 7, 1, 17, 0, 0, 0, time.UTC)
 	eventID := createEventForInvites(t, store, space, hostA)
 
-	eventURL := srv.URL + "/api4eventus/spaces/" + space + "/events/" + eventID
+	eventURL := srv.URL + "/v0/api4eventus/spaces/" + space + "/events/" + eventID
 
 	// Account B attempts to EDIT -> 403, event unchanged.
 	newStart := time.Date(2026, 8, 1, 19, 0, 0, 0, time.UTC)
@@ -365,7 +365,7 @@ func TestGetEvent_NotFound(t *testing.T) {
 	clk := &fixedClock{t: time.Now().UTC()}
 	srv, _ := newTestServer(t, map[string]bool{host + "@" + space: true}, clk)
 
-	resp := doReq(t, http.MethodGet, srv.URL+"/api4eventus/spaces/"+space+"/events/missing", host, nil)
+	resp := doReq(t, http.MethodGet, srv.URL+"/v0/api4eventus/spaces/"+space+"/events/missing", host, nil)
 	if resp.StatusCode != http.StatusNotFound {
 		t.Fatalf("expected 404, got %d", resp.StatusCode)
 	}

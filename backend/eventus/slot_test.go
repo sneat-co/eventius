@@ -48,7 +48,7 @@ func TestDefineSlots_PersistedAndOpen(t *testing.T) {
 	clk := &fixedClock{t: time.Date(2026, 6, 18, 12, 0, 0, 0, time.UTC)}
 	srv, store := newTestServer(t, map[string]bool{host + "@" + space: true}, clk)
 	eventID := createEventForInvites(t, store, space, host)
-	slotsURL := srv.URL + "/api4eventus/spaces/" + space + "/events/" + eventID + "/slots"
+	slotsURL := srv.URL + "/v0/api4eventus/spaces/" + space + "/events/" + eventID + "/slots"
 
 	for _, label := range []string{"Drinks", "Cake"} {
 		resp := doReq(t, http.MethodPost, slotsURL, host, map[string]any{"label": label})
@@ -95,7 +95,7 @@ func TestDefineSlot_RejectsNonHost(t *testing.T) {
 	members := map[string]bool{host + "@" + space: true, other + "@" + space: true}
 	srv, store := newTestServer(t, members, clk)
 	eventID := createEventForInvites(t, store, space, host)
-	slotsURL := srv.URL + "/api4eventus/spaces/" + space + "/events/" + eventID + "/slots"
+	slotsURL := srv.URL + "/v0/api4eventus/spaces/" + space + "/events/" + eventID + "/slots"
 
 	resp := doReq(t, http.MethodPost, slotsURL, other, map[string]any{"label": "Drinks"})
 	if resp.StatusCode != http.StatusForbidden {
@@ -123,7 +123,7 @@ func TestClaimSlot_PreventsDuplicatesAndReleaseReopens(t *testing.T) {
 	members := map[string]bool{host + "@" + space: true}
 	srv, store := newTestServer(t, members, clk)
 	eventID := createEventForInvites(t, store, space, host)
-	slotsURL := srv.URL + "/api4eventus/spaces/" + space + "/events/" + eventID + "/slots"
+	slotsURL := srv.URL + "/v0/api4eventus/spaces/" + space + "/events/" + eventID + "/slots"
 
 	// Host defines "Drinks".
 	defResp := doReq(t, http.MethodPost, slotsURL, host, map[string]any{"label": "Drinks"})
@@ -202,7 +202,7 @@ func TestSlotEndpoints_RejectNonMember(t *testing.T) {
 	clk := &fixedClock{t: time.Date(2026, 6, 18, 12, 0, 0, 0, time.UTC)}
 	srv, store := newTestServer(t, map[string]bool{host + "@" + space: true}, clk)
 	eventID := createEventForInvites(t, store, space, host)
-	slotsURL := srv.URL + "/api4eventus/spaces/" + space + "/events/" + eventID + "/slots"
+	slotsURL := srv.URL + "/v0/api4eventus/spaces/" + space + "/events/" + eventID + "/slots"
 
 	defResp := doReq(t, http.MethodPost, slotsURL, host, map[string]any{"label": "Drinks"})
 	slotID := decodeSlot(t, defResp)["id"].(string)
