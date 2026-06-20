@@ -21,7 +21,7 @@ import { of } from 'rxjs';
 // imports of one lib.
 describe('eventus pages receive the space context from the host route', () => {
   beforeEach(async () => {
-    const { EventService, eventusRoutes } = await import(
+    const { EventusEventService, eventusRoutes } = await import(
       '@sneat/extension-eventus'
     );
     const routes: Route[] = [
@@ -34,8 +34,8 @@ describe('eventus pages receive the space context from the host route', () => {
           withComponentInputBinding(),
           withRouterConfig({ paramsInheritanceStrategy: 'always' }),
         ),
-        // Mock the API so the page renders without HTTP.
-        { provide: EventService, useValue: { listEvents: () => of([]) } },
+        // Mock the events read so the list page renders without Firestore.
+        { provide: EventusEventService, useValue: { watchEvents: () => of([]) } },
       ],
     });
   });

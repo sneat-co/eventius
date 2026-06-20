@@ -26,7 +26,7 @@
               <h2>{{ ev.title }}</h2>
               <p>{{ ev.start | date: 'medium' }}</p>
             </ion-label>
-            @if (ev.status === 'cancelled') {
+            @if (ev.happening.dbo?.status === 'canceled') {
               <ion-note slot="end" color="danger">Cancelled</ion-note>
             }
           </ion-item>
