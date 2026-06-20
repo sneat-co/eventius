@@ -15,7 +15,7 @@ import (
 func createInvitation(t *testing.T, srvURL, space, eventID, host, familySpaceID string) string {
 	t.Helper()
 	resp := doReq(t, http.MethodPost,
-		srvURL+"/api4eventus/spaces/"+space+"/events/"+eventID+"/invitations", host, map[string]any{
+		srvURL+"/v0/api4eventus/spaces/"+space+"/events/"+eventID+"/invitations", host, map[string]any{
 			"inviteeType":   "family",
 			"familySpaceID": familySpaceID,
 		})
@@ -38,7 +38,7 @@ func TestIssueInviteeLink_UniqueAndIdempotent(t *testing.T) {
 	eventID := createEventForInvites(t, store, space, host)
 	invID := createInvitation(t, srv.URL, space, eventID, host, family)
 
-	linkURL := srv.URL + "/api4eventus/spaces/" + space + "/events/" + eventID + "/invitations/" + invID + "/link"
+	linkURL := srv.URL + "/v0/api4eventus/spaces/" + space + "/events/" + eventID + "/invitations/" + invID + "/link"
 
 	resp := doReq(t, http.MethodPost, linkURL, host, nil)
 	if resp.StatusCode != http.StatusOK {
@@ -89,7 +89,7 @@ func TestIssueInviteeLink_RejectsNonHost(t *testing.T) {
 	invID := createInvitation(t, srv.URL, space, eventID, host, family)
 
 	resp := doReq(t, http.MethodPost,
-		srv.URL+"/api4eventus/spaces/"+space+"/events/"+eventID+"/invitations/"+invID+"/link", other, nil)
+		srv.URL+"/v0/api4eventus/spaces/"+space+"/events/"+eventID+"/invitations/"+invID+"/link", other, nil)
 	if resp.StatusCode != http.StatusForbidden {
 		t.Fatalf("non-host issue invitee link: expected 403, got %d", resp.StatusCode)
 	}
@@ -103,7 +103,7 @@ func TestIssueInviteeLink_MissingInvitation(t *testing.T) {
 	eventID := createEventForInvites(t, store, space, host)
 
 	resp := doReq(t, http.MethodPost,
-		srv.URL+"/api4eventus/spaces/"+space+"/events/"+eventID+"/invitations/nope/link", host, nil)
+		srv.URL+"/v0/api4eventus/spaces/"+space+"/events/"+eventID+"/invitations/nope/link", host, nil)
 	if resp.StatusCode != http.StatusNotFound {
 		t.Fatalf("missing invitation: expected 404, got %d", resp.StatusCode)
 	}
@@ -121,7 +121,7 @@ func TestIssueOpenLink_AnonymousAndIdempotent(t *testing.T) {
 	srv, store := newTestServer(t, map[string]bool{host + "@" + space: true}, clk)
 	eventID := createEventForInvites(t, store, space, host)
 
-	openURL := srv.URL + "/api4eventus/spaces/" + space + "/events/" + eventID + "/open-link"
+	openURL := srv.URL + "/v0/api4eventus/spaces/" + space + "/events/" + eventID + "/open-link"
 	resp := doReq(t, http.MethodPost, openURL, host, nil)
 	if resp.StatusCode != http.StatusOK {
 		t.Fatalf("issue open link: expected 200, got %d", resp.StatusCode)
@@ -167,7 +167,7 @@ func TestIssueOpenLink_RejectsNonHost(t *testing.T) {
 	eventID := createEventForInvites(t, store, space, host)
 
 	resp := doReq(t, http.MethodPost,
-		srv.URL+"/api4eventus/spaces/"+space+"/events/"+eventID+"/open-link", other, nil)
+		srv.URL+"/v0/api4eventus/spaces/"+space+"/events/"+eventID+"/open-link", other, nil)
 	if resp.StatusCode != http.StatusForbidden {
 		t.Fatalf("non-host issue open link: expected 403, got %d", resp.StatusCode)
 	}
@@ -179,7 +179,7 @@ func TestResolveToken_UnknownToken404(t *testing.T) {
 	clk := &fixedClock{t: time.Date(2026, 6, 18, 12, 0, 0, 0, time.UTC)}
 	srv, _ := newTestServer(t, map[string]bool{host + "@" + space: true}, clk)
 
-	resp := doReq(t, http.MethodGet, srv.URL+"/api4eventus/rsvp/does-not-exist", "", nil)
+	resp := doReq(t, http.MethodGet, srv.URL+"/v0/api4eventus/rsvp/does-not-exist", "", nil)
 	if resp.StatusCode != http.StatusNotFound {
 		t.Fatalf("unknown token: expected 404, got %d", resp.StatusCode)
 	}
@@ -194,11 +194,11 @@ func TestResolveToken_CancelledEventOpenFalse(t *testing.T) {
 	eventID := createEventForInvites(t, store, space, host)
 
 	resp := doReq(t, http.MethodPost,
-		srv.URL+"/api4eventus/spaces/"+space+"/events/"+eventID+"/open-link", host, nil)
+		srv.URL+"/v0/api4eventus/spaces/"+space+"/events/"+eventID+"/open-link", host, nil)
 	token := decodeEvent(t, resp)["token"].(string)
 
 	cancel := doReq(t, http.MethodPost,
-		srv.URL+"/api4eventus/spaces/"+space+"/events/"+eventID+"/cancel", host, nil)
+		srv.URL+"/v0/api4eventus/spaces/"+space+"/events/"+eventID+"/cancel", host, nil)
 	if cancel.StatusCode != http.StatusOK {
 		t.Fatalf("cancel event: expected 200, got %d", cancel.StatusCode)
 	}
@@ -265,7 +265,7 @@ func TestLinkStore_GetOrCreate_IdempotentAndResolveByToken(t *testing.T) {
 // resolve GETs the public RSVP context for a token (no bearer) and decodes it.
 func resolve(t *testing.T, srvURL, token string) map[string]any {
 	t.Helper()
-	resp := doReq(t, http.MethodGet, srvURL+"/api4eventus/rsvp/"+token, "", nil)
+	resp := doReq(t, http.MethodGet, srvURL+"/v0/api4eventus/rsvp/"+token, "", nil)
 	if resp.StatusCode != http.StatusOK {
 		t.Fatalf("resolve token: expected 200, got %d", resp.StatusCode)
 	}

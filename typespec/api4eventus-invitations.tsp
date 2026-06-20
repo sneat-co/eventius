@@ -18,7 +18,7 @@ using Http;
  *
  * Auth: bearer; adding/listing invitees is host-only (caller == event creator).
  */
-@route("/api4eventus")
+@route("/v0/api4eventus")
 namespace Eventus.Api4Eventus;
 
 /** Whether an invitation targets a whole family (space) or a single person. */

@@ -73,7 +73,7 @@ func TestAddInvitee_FamilyAndPerson_PersistedByReference(t *testing.T) {
 	clk := &fixedClock{t: time.Date(2026, 6, 18, 12, 0, 0, 0, time.UTC)}
 	srv, store := newTestServer(t, map[string]bool{host + "@" + space: true}, clk)
 	eventID := createEventForInvites(t, store, space, host)
-	invURL := srv.URL + "/api4eventus/spaces/" + space + "/events/" + eventID + "/invitations"
+	invURL := srv.URL + "/v0/api4eventus/spaces/" + space + "/events/" + eventID + "/invitations"
 
 	// Invite the Smith Family by space id only.
 	famResp := doReq(t, http.MethodPost, invURL, host, map[string]any{
@@ -153,7 +153,7 @@ func TestAddInvitee_RejectsNonHost(t *testing.T) {
 	members := map[string]bool{host + "@" + space: true, other + "@" + space: true}
 	srv, store := newTestServer(t, members, clk)
 	eventID := createEventForInvites(t, store, space, host)
-	invURL := srv.URL + "/api4eventus/spaces/" + space + "/events/" + eventID + "/invitations"
+	invURL := srv.URL + "/v0/api4eventus/spaces/" + space + "/events/" + eventID + "/invitations"
 
 	resp := doReq(t, http.MethodPost, invURL, other, map[string]any{
 		"inviteeType":   "family",
@@ -180,7 +180,7 @@ func TestAddInvitee_MissingEvent(t *testing.T) {
 	srv, _ := newTestServer(t, map[string]bool{host + "@" + space: true}, clk)
 
 	resp := doReq(t, http.MethodPost,
-		srv.URL+"/api4eventus/spaces/"+space+"/events/missing/invitations", host, map[string]any{
+		srv.URL+"/v0/api4eventus/spaces/"+space+"/events/missing/invitations", host, map[string]any{
 			"inviteeType": "family", "familySpaceID": "x",
 		})
 	if resp.StatusCode != http.StatusNotFound {
@@ -194,7 +194,7 @@ func TestAddInvitee_RejectsInvalidRefs(t *testing.T) {
 	clk := &fixedClock{t: time.Date(2026, 6, 18, 12, 0, 0, 0, time.UTC)}
 	srv, store := newTestServer(t, map[string]bool{host + "@" + space: true}, clk)
 	eventID := createEventForInvites(t, store, space, host)
-	invURL := srv.URL + "/api4eventus/spaces/" + space + "/events/" + eventID + "/invitations"
+	invURL := srv.URL + "/v0/api4eventus/spaces/" + space + "/events/" + eventID + "/invitations"
 
 	cases := []map[string]any{
 		{"inviteeType": "family"},                                         // missing familySpaceID
@@ -225,7 +225,7 @@ func TestListInvitations_RejectsNonMember(t *testing.T) {
 	clk := &fixedClock{t: time.Date(2026, 6, 18, 12, 0, 0, 0, time.UTC)}
 	srv, store := newTestServer(t, map[string]bool{host + "@" + space: true}, clk)
 	eventID := createEventForInvites(t, store, space, host)
-	invURL := srv.URL + "/api4eventus/spaces/" + space + "/events/" + eventID + "/invitations"
+	invURL := srv.URL + "/v0/api4eventus/spaces/" + space + "/events/" + eventID + "/invitations"
 
 	resp := doReq(t, http.MethodGet, invURL, "stranger", nil)
 	if resp.StatusCode != http.StatusForbidden {

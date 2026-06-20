@@ -20,7 +20,7 @@ using Http;
  *
  * Auth: link issuance is host-only (bearer); resolve is PUBLIC (token-gated).
  */
-@route("/api4eventus")
+@route("/v0/api4eventus")
 namespace Eventus.Api4Eventus;
 
 /** A tokenized link (+ url for QR). `kind` says whether it targets one invitee or is open. */

@@ -30,7 +30,7 @@ using Http;
  * bearer token (account path — `viaAccount` true; graph enrichment is Task 6).
  * Listing RSVPs for the host requires space membership.
  */
-@route("/api4eventus")
+@route("/v0/api4eventus")
 namespace Eventus.Api4Eventus;
 
 enum RsvpStatus {

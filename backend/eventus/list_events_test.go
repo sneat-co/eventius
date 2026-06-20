@@ -63,7 +63,7 @@ func TestListEvents_ReturnsAllOrderedMostRecentFirst(t *testing.T) {
 	createEventForList(t, store, space, host, "Early", startEarly)
 	createEventForList(t, store, space, host, "Late", startLate)
 
-	resp := doReq(t, http.MethodGet, srv.URL+"/api4eventus/spaces/"+space+"/events", host, nil)
+	resp := doReq(t, http.MethodGet, srv.URL+"/v0/api4eventus/spaces/"+space+"/events", host, nil)
 	if resp.StatusCode != http.StatusOK {
 		t.Fatalf("list: expected 200, got %d", resp.StatusCode)
 	}
@@ -94,7 +94,7 @@ func TestListEvents_EmptyIsArrayNotNull(t *testing.T) {
 	clk := &fixedClock{t: time.Now().UTC()}
 	srv, _ := newTestServer(t, map[string]bool{host + "@" + space: true}, clk)
 
-	resp := doReq(t, http.MethodGet, srv.URL+"/api4eventus/spaces/"+space+"/events", host, nil)
+	resp := doReq(t, http.MethodGet, srv.URL+"/v0/api4eventus/spaces/"+space+"/events", host, nil)
 	if resp.StatusCode != http.StatusOK {
 		t.Fatalf("list: expected 200, got %d", resp.StatusCode)
 	}
@@ -120,7 +120,7 @@ func TestListEvents_IsolatedBySpace(t *testing.T) {
 	createEventForList(t, store, spaceB, host, "In B 1", start)
 	createEventForList(t, store, spaceB, host, "In B 2", start)
 
-	resp := doReq(t, http.MethodGet, srv.URL+"/api4eventus/spaces/"+spaceA+"/events", host, nil)
+	resp := doReq(t, http.MethodGet, srv.URL+"/v0/api4eventus/spaces/"+spaceA+"/events", host, nil)
 	if resp.StatusCode != http.StatusOK {
 		t.Fatalf("list: expected 200, got %d", resp.StatusCode)
 	}
@@ -138,7 +138,7 @@ func TestListEvents_RejectsNonMember(t *testing.T) {
 	clk := &fixedClock{t: time.Now().UTC()}
 	srv, _ := newTestServer(t, map[string]bool{}, clk) // nobody is a member
 
-	resp := doReq(t, http.MethodGet, srv.URL+"/api4eventus/spaces/"+space+"/events", "stranger", nil)
+	resp := doReq(t, http.MethodGet, srv.URL+"/v0/api4eventus/spaces/"+space+"/events", "stranger", nil)
 	if resp.StatusCode != http.StatusForbidden {
 		t.Fatalf("expected 403 for non-member, got %d", resp.StatusCode)
 	}
@@ -150,7 +150,7 @@ func TestListEvents_RejectsUnauthenticated(t *testing.T) {
 	clk := &fixedClock{t: time.Now().UTC()}
 	srv, _ := newTestServer(t, map[string]bool{}, clk)
 
-	resp := doReq(t, http.MethodGet, srv.URL+"/api4eventus/spaces/"+space+"/events", "", nil)
+	resp := doReq(t, http.MethodGet, srv.URL+"/v0/api4eventus/spaces/"+space+"/events", "", nil)
 	if resp.StatusCode != http.StatusUnauthorized {
 		t.Fatalf("expected 401 unauthenticated, got %d", resp.StatusCode)
 	}

@@ -20,7 +20,7 @@ using Http;
  * membership in this MVP slice (anonymous link-gated claiming integrates with
  * the Task 3 link infrastructure later).
  */
-@route("/api4eventus")
+@route("/v0/api4eventus")
 namespace Eventus.Api4Eventus;
 
 /**

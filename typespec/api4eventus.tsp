@@ -19,7 +19,7 @@ using Http;
  * MUST be a member of `{spaceID}` (`spaceus.GetSpace` membership). Create is
  * allowed for any space member (the host); edit/cancel are host-only.
  */
-@route("/api4eventus")
+@route("/v0/api4eventus")
 namespace Eventus.Api4Eventus;
 
 // ---------------------------------------------------------------------------

@@ -62,27 +62,27 @@ func randomID() string {
 
 // Register mounts the event routes onto mux. Routes match the frozen contract.
 func (h *Handler) Register(mux *http.ServeMux) {
-	mux.HandleFunc("POST /api4eventus/spaces/{spaceID}/events", h.createEvent)
-	mux.HandleFunc("GET /api4eventus/spaces/{spaceID}/events", h.listEvents)
-	mux.HandleFunc("GET /api4eventus/spaces/{spaceID}/events/{eventID}", h.getEvent)
-	mux.HandleFunc("PUT /api4eventus/spaces/{spaceID}/events/{eventID}", h.updateEvent)
-	mux.HandleFunc("POST /api4eventus/spaces/{spaceID}/events/{eventID}/cancel", h.cancelEvent)
-	mux.HandleFunc("POST /api4eventus/spaces/{spaceID}/events/{eventID}/invitations", h.addInvitee)
-	mux.HandleFunc("GET /api4eventus/spaces/{spaceID}/events/{eventID}/invitations", h.listInvitations)
-	mux.HandleFunc("POST /api4eventus/spaces/{spaceID}/events/{eventID}/slots", h.defineSlot)
-	mux.HandleFunc("GET /api4eventus/spaces/{spaceID}/events/{eventID}/slots", h.listSlots)
-	mux.HandleFunc("POST /api4eventus/spaces/{spaceID}/events/{eventID}/slots/{slotID}/claim", h.claimSlot)
-	mux.HandleFunc("POST /api4eventus/spaces/{spaceID}/events/{eventID}/slots/{slotID}/release", h.releaseSlot)
-	mux.HandleFunc("POST /api4eventus/spaces/{spaceID}/events/{eventID}/invitations/{invitationID}/link", h.issueInviteeLink)
-	mux.HandleFunc("POST /api4eventus/spaces/{spaceID}/events/{eventID}/open-link", h.issueOpenLink)
+	mux.HandleFunc("POST /v0/api4eventus/spaces/{spaceID}/events", h.createEvent)
+	mux.HandleFunc("GET /v0/api4eventus/spaces/{spaceID}/events", h.listEvents)
+	mux.HandleFunc("GET /v0/api4eventus/spaces/{spaceID}/events/{eventID}", h.getEvent)
+	mux.HandleFunc("PUT /v0/api4eventus/spaces/{spaceID}/events/{eventID}", h.updateEvent)
+	mux.HandleFunc("POST /v0/api4eventus/spaces/{spaceID}/events/{eventID}/cancel", h.cancelEvent)
+	mux.HandleFunc("POST /v0/api4eventus/spaces/{spaceID}/events/{eventID}/invitations", h.addInvitee)
+	mux.HandleFunc("GET /v0/api4eventus/spaces/{spaceID}/events/{eventID}/invitations", h.listInvitations)
+	mux.HandleFunc("POST /v0/api4eventus/spaces/{spaceID}/events/{eventID}/slots", h.defineSlot)
+	mux.HandleFunc("GET /v0/api4eventus/spaces/{spaceID}/events/{eventID}/slots", h.listSlots)
+	mux.HandleFunc("POST /v0/api4eventus/spaces/{spaceID}/events/{eventID}/slots/{slotID}/claim", h.claimSlot)
+	mux.HandleFunc("POST /v0/api4eventus/spaces/{spaceID}/events/{eventID}/slots/{slotID}/release", h.releaseSlot)
+	mux.HandleFunc("POST /v0/api4eventus/spaces/{spaceID}/events/{eventID}/invitations/{invitationID}/link", h.issueInviteeLink)
+	mux.HandleFunc("POST /v0/api4eventus/spaces/{spaceID}/events/{eventID}/open-link", h.issueOpenLink)
 	// resolveToken is PUBLIC: no bearer, no membership — token possession is the gate.
-	mux.HandleFunc("GET /api4eventus/rsvp/{token}", h.resolveToken)
+	mux.HandleFunc("GET /v0/api4eventus/rsvp/{token}", h.resolveToken)
 	// submitRsvp is PUBLIC: token-gated, no auth required (anonymous allowed).
-	mux.HandleFunc("POST /api4eventus/rsvp/{token}", h.submitRsvp)
+	mux.HandleFunc("POST /v0/api4eventus/rsvp/{token}", h.submitRsvp)
 	// updateRsvp is PUBLIC: token-gated, keyed by rsvpID (lets an open-link
 	// responder change their RSVP while the event is open).
-	mux.HandleFunc("PUT /api4eventus/rsvp/{token}/{rsvpID}", h.updateRsvp)
-	mux.HandleFunc("GET /api4eventus/spaces/{spaceID}/events/{eventID}/rsvps", h.listRsvps)
+	mux.HandleFunc("PUT /v0/api4eventus/rsvp/{token}/{rsvpID}", h.updateRsvp)
+	mux.HandleFunc("GET /v0/api4eventus/spaces/{spaceID}/events/{eventID}/rsvps", h.listRsvps)
 }
 
 // --- request bodies (match the wire contract) ---

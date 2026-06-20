@@ -25,7 +25,7 @@ func newEdgeServer(t *testing.T, host, space string) (string, string) {
 func TestGetEvent_AuthAndMembershipGates(t *testing.T) {
 	const host, stranger, space = "hostA", "stranger", "spaceA"
 	srvURL, eventID := newEdgeServer(t, host, space)
-	base := srvURL + "/api4eventus/spaces/" + space + "/events/" + eventID
+	base := srvURL + "/v0/api4eventus/spaces/" + space + "/events/" + eventID
 
 	// Member host -> 200 with the stored fields.
 	ok := doReq(t, http.MethodGet, base, host, nil)
@@ -53,7 +53,7 @@ func TestGetEvent_UnknownEvent404(t *testing.T) {
 	const host, space = "hostA", "spaceA"
 	srvURL, _ := newEdgeServer(t, host, space)
 	r := doReq(t, http.MethodGet,
-		srvURL+"/api4eventus/spaces/"+space+"/events/no-such-event", host, nil)
+		srvURL+"/v0/api4eventus/spaces/"+space+"/events/no-such-event", host, nil)
 	if r.StatusCode != http.StatusNotFound {
 		t.Fatalf("get unknown event: expected 404, got %d", r.StatusCode)
 	}
@@ -65,7 +65,7 @@ func TestGetEvent_UnknownEvent404(t *testing.T) {
 func TestUpdateEvent_PartialFieldsApplied(t *testing.T) {
 	const host, space = "hostA", "spaceA"
 	srvURL, eventID := newEdgeServer(t, host, space)
-	base := srvURL + "/api4eventus/spaces/" + space + "/events/" + eventID
+	base := srvURL + "/v0/api4eventus/spaces/" + space + "/events/" + eventID
 
 	newStart := time.Date(2026, 9, 9, 18, 0, 0, 0, time.UTC)
 	resp := doReq(t, http.MethodPut, base, host, map[string]any{
@@ -88,7 +88,7 @@ func TestUpdateEvent_PartialFieldsApplied(t *testing.T) {
 func TestUpdateEvent_RejectsBlankTitleAndLocation(t *testing.T) {
 	const host, space = "hostA", "spaceA"
 	srvURL, eventID := newEdgeServer(t, host, space)
-	base := srvURL + "/api4eventus/spaces/" + space + "/events/" + eventID
+	base := srvURL + "/v0/api4eventus/spaces/" + space + "/events/" + eventID
 
 	for _, tc := range []struct {
 		name string
@@ -111,7 +111,7 @@ func TestUpdateEvent_RejectsBlankTitleAndLocation(t *testing.T) {
 func TestUpdateEvent_InvalidJSON400(t *testing.T) {
 	const host, space = "hostA", "spaceA"
 	srvURL, eventID := newEdgeServer(t, host, space)
-	base := srvURL + "/api4eventus/spaces/" + space + "/events/" + eventID
+	base := srvURL + "/v0/api4eventus/spaces/" + space + "/events/" + eventID
 	r := postRaw(t, http.MethodPut, base, host, "{not json")
 	if r.StatusCode != http.StatusBadRequest {
 		t.Fatalf("invalid JSON update: expected 400, got %d", r.StatusCode)
@@ -127,7 +127,7 @@ func TestUpdateEvent_NonHost403(t *testing.T) {
 		member + "@" + space: true,
 	}, clk)
 	eventID := createEventForInvites(t, store, space, host)
-	base := srv.URL + "/api4eventus/spaces/" + space + "/events/" + eventID
+	base := srv.URL + "/v0/api4eventus/spaces/" + space + "/events/" + eventID
 
 	// A space member who is not the host cannot modify the event.
 	r := doReq(t, http.MethodPut, base, member, map[string]any{"title": "Hijacked"})
@@ -142,7 +142,7 @@ func TestUpdateEvent_NonHost403(t *testing.T) {
 func TestDefineSlot_RejectsBlankLabelAndBadJSON(t *testing.T) {
 	const host, space = "hostA", "spaceA"
 	srvURL, eventID := newEdgeServer(t, host, space)
-	base := srvURL + "/api4eventus/spaces/" + space + "/events/" + eventID + "/slots"
+	base := srvURL + "/v0/api4eventus/spaces/" + space + "/events/" + eventID + "/slots"
 
 	blank := doReq(t, http.MethodPost, base, host, map[string]any{"label": "  "})
 	if blank.StatusCode != http.StatusBadRequest {
@@ -163,7 +163,7 @@ func TestClaimSlot_ValidationAndUnknownSlot(t *testing.T) {
 
 	// Missing ref/label -> 400.
 	missing := doReq(t, http.MethodPost,
-		srvURL+"/api4eventus/spaces/"+space+"/events/"+eventID+"/slots/s1/claim",
+		srvURL+"/v0/api4eventus/spaces/"+space+"/events/"+eventID+"/slots/s1/claim",
 		host, map[string]any{"ref": "u1"})
 	if missing.StatusCode != http.StatusBadRequest {
 		t.Fatalf("claim missing label: expected 400, got %d", missing.StatusCode)
@@ -172,7 +172,7 @@ func TestClaimSlot_ValidationAndUnknownSlot(t *testing.T) {
 
 	// Unknown slot -> 404.
 	unknown := doReq(t, http.MethodPost,
-		srvURL+"/api4eventus/spaces/"+space+"/events/"+eventID+"/slots/no-such-slot/claim",
+		srvURL+"/v0/api4eventus/spaces/"+space+"/events/"+eventID+"/slots/no-such-slot/claim",
 		host, map[string]any{"ref": "u1", "label": "Salad"})
 	if unknown.StatusCode != http.StatusNotFound {
 		t.Fatalf("claim unknown slot: expected 404, got %d", unknown.StatusCode)
@@ -184,7 +184,7 @@ func TestReleaseSlot_RejectsMissingRef(t *testing.T) {
 	const host, space = "hostA", "spaceA"
 	srvURL, eventID := newEdgeServer(t, host, space)
 	r := doReq(t, http.MethodPost,
-		srvURL+"/api4eventus/spaces/"+space+"/events/"+eventID+"/slots/s1/release",
+		srvURL+"/v0/api4eventus/spaces/"+space+"/events/"+eventID+"/slots/s1/release",
 		host, map[string]any{})
 	if r.StatusCode != http.StatusBadRequest {
 		t.Fatalf("release missing ref: expected 400, got %d", r.StatusCode)
@@ -198,7 +198,7 @@ func TestListInvitations_RejectsUnauthenticated(t *testing.T) {
 	const host, space = "hostA", "spaceA"
 	srvURL, eventID := newEdgeServer(t, host, space)
 	r := doReq(t, http.MethodGet,
-		srvURL+"/api4eventus/spaces/"+space+"/events/"+eventID+"/invitations", "", nil)
+		srvURL+"/v0/api4eventus/spaces/"+space+"/events/"+eventID+"/invitations", "", nil)
 	if r.StatusCode != http.StatusUnauthorized {
 		t.Fatalf("unauthenticated list invitations: expected 401, got %d", r.StatusCode)
 	}
@@ -211,7 +211,7 @@ func TestSubmitRsvp_RejectsInvalidJSONAndStatus(t *testing.T) {
 	const host, space = "hostA", "spaceA"
 	srvURL, eventID := newEdgeServer(t, host, space)
 	token := issueOpenToken(t, srvURL, space, eventID, host)
-	endpoint := srvURL + "/api4eventus/rsvp/" + token
+	endpoint := srvURL + "/v0/api4eventus/rsvp/" + token
 
 	// Malformed JSON body -> 400.
 	bad := postRaw(t, http.MethodPost, endpoint, "", "not-json")
@@ -271,12 +271,12 @@ func TestUpdateRsvp_MalformedBody400(t *testing.T) {
 	srvURL, eventID := newEdgeServer(t, host, space)
 	token := issueOpenToken(t, srvURL, space, eventID, host)
 
-	created := decodeEvent(t, doReq(t, http.MethodPost, srvURL+"/api4eventus/rsvp/"+token, "", map[string]any{
+	created := decodeEvent(t, doReq(t, http.MethodPost, srvURL+"/v0/api4eventus/rsvp/"+token, "", map[string]any{
 		"status": "yes", "adults": 1, "children": 0, "selfIdentifiedName": "Jordan",
 	}))
 	rsvpID := created["id"].(string)
 
-	r := postRaw(t, http.MethodPut, srvURL+"/api4eventus/rsvp/"+token+"/"+rsvpID, "", "{oops")
+	r := postRaw(t, http.MethodPut, srvURL+"/v0/api4eventus/rsvp/"+token+"/"+rsvpID, "", "{oops")
 	if r.StatusCode != http.StatusBadRequest {
 		t.Fatalf("update with malformed body: expected 400, got %d", r.StatusCode)
 	}
