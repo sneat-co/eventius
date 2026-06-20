@@ -12,6 +12,7 @@
     "@angular/common": "21.2.9",
     "rxjs": "~7.8.0",
     "qrcode": "^1.5.4",
+    "@sneat/api": "0.9.0",
     "@sneat/auth-core": "0.9.0",
     "@sneat/auth-models": "0.9.0",
     "@sneat/auth-ui": "0.9.0",
