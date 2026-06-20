@@ -15,8 +15,8 @@ import (
 func newEdgeServer(t *testing.T, host, space string) (string, string) {
 	t.Helper()
 	clk := &fixedClock{t: time.Date(2026, 6, 18, 12, 0, 0, 0, time.UTC)}
-	srv, _ := newTestServer(t, map[string]bool{host + "@" + space: true}, clk)
-	eventID := createEventForInvites(t, srv.URL, space, host)
+	srv, store := newTestServer(t, map[string]bool{host + "@" + space: true}, clk)
+	eventID := createEventForInvites(t, store, space, host)
 	return srv.URL, eventID
 }
 
@@ -122,11 +122,11 @@ func TestUpdateEvent_InvalidJSON400(t *testing.T) {
 func TestUpdateEvent_NonHost403(t *testing.T) {
 	const host, member, space = "hostA", "memberB", "spaceA"
 	clk := &fixedClock{t: time.Date(2026, 6, 18, 12, 0, 0, 0, time.UTC)}
-	srv, _ := newTestServer(t, map[string]bool{
+	srv, store := newTestServer(t, map[string]bool{
 		host + "@" + space:   true,
 		member + "@" + space: true,
 	}, clk)
-	eventID := createEventForInvites(t, srv.URL, space, host)
+	eventID := createEventForInvites(t, store, space, host)
 	base := srv.URL + "/api4eventus/spaces/" + space + "/events/" + eventID
 
 	// A space member who is not the host cannot modify the event.

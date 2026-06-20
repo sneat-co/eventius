@@ -20,18 +20,36 @@ func newInvitationStore(t *testing.T) (eventus.InvitationStore, eventus.EventSto
 	return eventus.NewDalgoInvitationStore(db), eventus.NewDalgoStore(db)
 }
 
-// createEventForInvites creates an event owned by host in space and returns its id.
-func createEventForInvites(t *testing.T, srvURL, space, host string) string {
+// seedEventSeq yields unique ids for directly-seeded events.
+var seedEventSeq int
+
+// createEventForInvites seeds an event owned by host in space directly into the
+// EventStore and returns its id. It seeds the store rather than going through
+// the create route because that route now produces a Calendarius happening plus
+// an eventus overlay (read Firestore-direct) — it no longer writes the legacy
+// EventStore Event that these EventStore-backed handlers still load. Seeding
+// lets the (now-obsolete) invitation/slot/link/rsvp handler tests exercise their
+// logic against an existing event.
+func createEventForInvites(t *testing.T, store eventus.EventStore, space, host string) string {
 	t.Helper()
-	resp := doReq(t, http.MethodPost, srvURL+"/api4eventus/spaces/"+space+"/events", host, map[string]any{
-		"title":    "Sophie's 10th Birthday",
-		"location": "123 Party Lane",
-		"start":    time.Date(2026, 7, 1, 17, 0, 0, 0, time.UTC).Format(time.RFC3339),
-	})
-	if resp.StatusCode != http.StatusCreated {
-		t.Fatalf("create event: expected 201, got %d", resp.StatusCode)
+	seedEventSeq++
+	id := "evt" + itoa(seedEventSeq)
+	now := time.Date(2026, 6, 18, 12, 0, 0, 0, time.UTC)
+	e := eventus.Event{
+		ID:        id,
+		SpaceID:   space,
+		Title:     "Sophie's 10th Birthday",
+		Location:  "123 Party Lane",
+		Start:     time.Date(2026, 7, 1, 17, 0, 0, 0, time.UTC),
+		Status:    eventus.StatusActive,
+		CreatedAt: now,
+		UpdatedAt: now,
+		CreatedBy: host,
 	}
-	return decodeEvent(t, resp)["id"].(string)
+	if err := store.Create(context.Background(), e); err != nil {
+		t.Fatalf("seed event: %v", err)
+	}
+	return id
 }
 
 func decodeInvitations(t *testing.T, resp *http.Response) []map[string]any {
@@ -53,8 +71,8 @@ func decodeInvitations(t *testing.T, resp *http.Response) []map[string]any {
 func TestAddInvitee_FamilyAndPerson_PersistedByReference(t *testing.T) {
 	const host, space, family = "hostA", "spaceA", "smith-family-space"
 	clk := &fixedClock{t: time.Date(2026, 6, 18, 12, 0, 0, 0, time.UTC)}
-	srv, _ := newTestServer(t, map[string]bool{host + "@" + space: true}, clk)
-	eventID := createEventForInvites(t, srv.URL, space, host)
+	srv, store := newTestServer(t, map[string]bool{host + "@" + space: true}, clk)
+	eventID := createEventForInvites(t, store, space, host)
 	invURL := srv.URL + "/api4eventus/spaces/" + space + "/events/" + eventID + "/invitations"
 
 	// Invite the Smith Family by space id only.
@@ -133,8 +151,8 @@ func TestAddInvitee_RejectsNonHost(t *testing.T) {
 	const host, other, space = "hostA", "accountB", "spaceA"
 	clk := &fixedClock{t: time.Date(2026, 6, 18, 12, 0, 0, 0, time.UTC)}
 	members := map[string]bool{host + "@" + space: true, other + "@" + space: true}
-	srv, _ := newTestServer(t, members, clk)
-	eventID := createEventForInvites(t, srv.URL, space, host)
+	srv, store := newTestServer(t, members, clk)
+	eventID := createEventForInvites(t, store, space, host)
 	invURL := srv.URL + "/api4eventus/spaces/" + space + "/events/" + eventID + "/invitations"
 
 	resp := doReq(t, http.MethodPost, invURL, other, map[string]any{
@@ -174,8 +192,8 @@ func TestAddInvitee_MissingEvent(t *testing.T) {
 func TestAddInvitee_RejectsInvalidRefs(t *testing.T) {
 	const host, space = "hostA", "spaceA"
 	clk := &fixedClock{t: time.Date(2026, 6, 18, 12, 0, 0, 0, time.UTC)}
-	srv, _ := newTestServer(t, map[string]bool{host + "@" + space: true}, clk)
-	eventID := createEventForInvites(t, srv.URL, space, host)
+	srv, store := newTestServer(t, map[string]bool{host + "@" + space: true}, clk)
+	eventID := createEventForInvites(t, store, space, host)
 	invURL := srv.URL + "/api4eventus/spaces/" + space + "/events/" + eventID + "/invitations"
 
 	cases := []map[string]any{
@@ -205,8 +223,8 @@ func TestAddInvitee_RejectsInvalidRefs(t *testing.T) {
 func TestListInvitations_RejectsNonMember(t *testing.T) {
 	const host, space = "hostA", "spaceA"
 	clk := &fixedClock{t: time.Date(2026, 6, 18, 12, 0, 0, 0, time.UTC)}
-	srv, _ := newTestServer(t, map[string]bool{host + "@" + space: true}, clk)
-	eventID := createEventForInvites(t, srv.URL, space, host)
+	srv, store := newTestServer(t, map[string]bool{host + "@" + space: true}, clk)
+	eventID := createEventForInvites(t, store, space, host)
 	invURL := srv.URL + "/api4eventus/spaces/" + space + "/events/" + eventID + "/invitations"
 
 	resp := doReq(t, http.MethodGet, invURL, "stranger", nil)

@@ -19,8 +19,8 @@ func TestSubmitRsvp_AccountEnrichesGraphAnonymousDoesNot(t *testing.T) {
 	// guest is deliberately NOT a member of the space; an attendance edge is a
 	// graph relationship, never membership.
 	members := map[string]bool{host + "@" + space: true}
-	srv, _, enricher := newTestServerWithEnricher(t, members, clk)
-	eventID := createEventForInvites(t, srv.URL, space, host)
+	srv, store, enricher := newTestServerWithEnricher(t, members, clk)
+	eventID := createEventForInvites(t, store, space, host)
 	token := issueOpenToken(t, srv.URL, space, eventID, host)
 
 	before := snapshotMembers(members)
@@ -83,8 +83,8 @@ func TestSubmitRsvp_AccountEnrichesGraphAnonymousDoesNot(t *testing.T) {
 func TestSubmitRsvp_AnonymousDoesNotEnrichGraph(t *testing.T) {
 	const host, space = "hostA", "spaceA"
 	clk := &fixedClock{t: time.Date(2026, 6, 18, 12, 0, 0, 0, time.UTC)}
-	srv, _, enricher := newTestServerWithEnricher(t, map[string]bool{host + "@" + space: true}, clk)
-	eventID := createEventForInvites(t, srv.URL, space, host)
+	srv, store, enricher := newTestServerWithEnricher(t, map[string]bool{host + "@" + space: true}, clk)
+	eventID := createEventForInvites(t, store, space, host)
 	token := issueOpenToken(t, srv.URL, space, eventID, host)
 
 	resp := doReq(t, http.MethodPost, srv.URL+"/api4eventus/rsvp/"+token, "", map[string]any{

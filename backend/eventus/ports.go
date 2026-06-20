@@ -13,6 +13,10 @@ type HappeningSpec struct {
 	Title    string
 	Start    time.Time
 	Location string
+	// DurationMinutes is the event's length in minutes. When zero, the host's
+	// calendarius facade applies its default (60m). Eventus does not require a
+	// host to know an end time — only a start.
+	DurationMinutes int
 }
 
 // HappeningCreator creates the single Calendarius happening that backs an
