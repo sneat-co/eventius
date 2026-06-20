@@ -1,6 +1,26 @@
 package eventus
 
-import "context"
+import (
+	"context"
+	"time"
+)
+
+// HappeningSpec is the minimal timing/place eventus needs to create the single
+// Calendarius happening that backs an event. It is an eventus-own type so
+// eventus/backend stays free of any calendarius dependency; the host adapter
+// translates it into a calendarius create request.
+type HappeningSpec struct {
+	Title    string
+	Start    time.Time
+	Location string
+}
+
+// HappeningCreator creates the single Calendarius happening that backs an
+// eventus event and returns its id. The real adapter (in the host backend)
+// calls facade4calendarius.CreateHappening; tests inject a fake.
+type HappeningCreator interface {
+	CreateHappening(ctx context.Context, userID, spaceID string, spec HappeningSpec) (happeningID string, err error)
+}
 
 // Membership reports whether a user is a member of a space. The real adapter
 // is backed by spaceus.GetSpace; tests inject a fake.
