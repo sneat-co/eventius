@@ -1,26 +1,40 @@
 package eventus_test
 
 import (
+	"context"
 	"encoding/json"
 	"io"
 	"net/http"
 	"testing"
 	"time"
+
+	"github.com/sneat-co/eventus/backend/eventus"
 )
 
-// createEventForList POSTs an event and returns its id, failing the test on a
-// non-201 response. Used to seed the list-events tests.
-func createEventForList(t *testing.T, srvURL, space, host, title string, start time.Time) string {
+// createEventForList seeds an event directly into the EventStore and returns its
+// id. It seeds the store (rather than the create route, which now produces a
+// happening+overlay) so the EventStore-backed listEvents handler has events to
+// return.
+func createEventForList(t *testing.T, store eventus.EventStore, space, host, title string, start time.Time) string {
 	t.Helper()
-	resp := doReq(t, http.MethodPost, srvURL+"/api4eventus/spaces/"+space+"/events", host, map[string]any{
-		"title":    title,
-		"location": "somewhere",
-		"start":    start.Format(time.RFC3339),
-	})
-	if resp.StatusCode != http.StatusCreated {
-		t.Fatalf("seed create %q: expected 201, got %d", title, resp.StatusCode)
+	seedEventSeq++
+	id := "lst" + itoa(seedEventSeq)
+	now := time.Date(2026, 6, 18, 12, 0, 0, 0, time.UTC)
+	e := eventus.Event{
+		ID:        id,
+		SpaceID:   space,
+		Title:     title,
+		Location:  "somewhere",
+		Start:     start,
+		Status:    eventus.StatusActive,
+		CreatedAt: now,
+		UpdatedAt: now,
+		CreatedBy: host,
 	}
-	return decodeEvent(t, resp)["id"].(string)
+	if err := store.Create(context.Background(), e); err != nil {
+		t.Fatalf("seed create %q: %v", title, err)
+	}
+	return id
 }
 
 func decodeEventList(t *testing.T, resp *http.Response) []map[string]any {
@@ -38,16 +52,16 @@ func decodeEventList(t *testing.T, resp *http.Response) []map[string]any {
 func TestListEvents_ReturnsAllOrderedMostRecentFirst(t *testing.T) {
 	const host, space = "hostA", "spaceA"
 	clk := &fixedClock{t: time.Date(2026, 6, 18, 12, 0, 0, 0, time.UTC)}
-	srv, _ := newTestServer(t, map[string]bool{host + "@" + space: true}, clk)
+	srv, store := newTestServer(t, map[string]bool{host + "@" + space: true}, clk)
 
 	// Seed three events with distinct start times, created out of order so the
 	// ordering can't be an artefact of insertion order.
 	startMid := time.Date(2026, 7, 10, 17, 0, 0, 0, time.UTC)
 	startEarly := time.Date(2026, 7, 1, 9, 0, 0, 0, time.UTC)
 	startLate := time.Date(2026, 7, 20, 19, 0, 0, 0, time.UTC)
-	createEventForList(t, srv.URL, space, host, "Mid", startMid)
-	createEventForList(t, srv.URL, space, host, "Early", startEarly)
-	createEventForList(t, srv.URL, space, host, "Late", startLate)
+	createEventForList(t, store, space, host, "Mid", startMid)
+	createEventForList(t, store, space, host, "Early", startEarly)
+	createEventForList(t, store, space, host, "Late", startLate)
 
 	resp := doReq(t, http.MethodGet, srv.URL+"/api4eventus/spaces/"+space+"/events", host, nil)
 	if resp.StatusCode != http.StatusOK {
@@ -99,12 +113,12 @@ func TestListEvents_IsolatedBySpace(t *testing.T) {
 	const host, spaceA, spaceB = "hostA", "spaceA", "spaceB"
 	clk := &fixedClock{t: time.Date(2026, 6, 18, 12, 0, 0, 0, time.UTC)}
 	members := map[string]bool{host + "@" + spaceA: true, host + "@" + spaceB: true}
-	srv, _ := newTestServer(t, members, clk)
+	srv, store := newTestServer(t, members, clk)
 
 	start := time.Date(2026, 7, 1, 17, 0, 0, 0, time.UTC)
-	createEventForList(t, srv.URL, spaceA, host, "In A", start)
-	createEventForList(t, srv.URL, spaceB, host, "In B 1", start)
-	createEventForList(t, srv.URL, spaceB, host, "In B 2", start)
+	createEventForList(t, store, spaceA, host, "In A", start)
+	createEventForList(t, store, spaceB, host, "In B 1", start)
+	createEventForList(t, store, spaceB, host, "In B 2", start)
 
 	resp := doReq(t, http.MethodGet, srv.URL+"/api4eventus/spaces/"+spaceA+"/events", host, nil)
 	if resp.StatusCode != http.StatusOK {

@@ -1,6 +1,9 @@
 package eventus
 
-import "context"
+import (
+	"context"
+	"errors"
+)
 
 // denyAllMembership is a placeholder Membership adapter.
 //
@@ -55,3 +58,17 @@ func (noopGraphEnricher) RecordAttendance(_ context.Context, _, _, _ string) err
 // NewGraphEnricherTODO returns the placeholder GraphEnricher adapter. It records
 // no attendance edge until the real linkage-backed adapter is wired in.
 func NewGraphEnricherTODO() GraphEnricher { return noopGraphEnricher{} }
+
+// unwiredHappeningCreator is a placeholder HappeningCreator for the standalone
+// eventusd scaffold. The real adapter lives in the host (sneat-go), where it
+// calls facade4calendarius.CreateHappening; the standalone command cannot create
+// happenings, so it fails closed.
+type unwiredHappeningCreator struct{}
+
+func (unwiredHappeningCreator) CreateHappening(_ context.Context, _, _ string, _ HappeningSpec) (string, error) {
+	return "", errors.New("happening creation is not wired in the standalone eventusd scaffold")
+}
+
+// NewHappeningCreatorTODO returns the placeholder HappeningCreator adapter used
+// by the standalone scaffold; the host (sneat-go) supplies the real one.
+func NewHappeningCreatorTODO() HappeningCreator { return unwiredHappeningCreator{} }

@@ -27,6 +27,8 @@ type Handler struct {
 	membership    Membership
 	identity      UserIdentity
 	enricher      GraphEnricher
+	happenings    HappeningCreator
+	overlays      OverlayStore
 	now           Clock
 	newID         IDGen
 	publicBaseURL string
@@ -39,7 +41,7 @@ const defaultPublicBaseURL = "https://eventus.sneat.app"
 // NewHandler builds a Handler. now and newID may be nil, in which case
 // production defaults (wall clock, random hex id) are used. publicBaseURL may
 // be empty, in which case defaultPublicBaseURL is used.
-func NewHandler(store EventStore, invitations InvitationStore, slots SlotStore, links LinkStore, rsvps RsvpStore, membership Membership, identity UserIdentity, enricher GraphEnricher, now Clock, newID IDGen, publicBaseURL string) *Handler {
+func NewHandler(store EventStore, invitations InvitationStore, slots SlotStore, links LinkStore, rsvps RsvpStore, membership Membership, identity UserIdentity, enricher GraphEnricher, happenings HappeningCreator, overlays OverlayStore, now Clock, newID IDGen, publicBaseURL string) *Handler {
 	if now == nil {
 		now = time.Now
 	}
@@ -49,7 +51,7 @@ func NewHandler(store EventStore, invitations InvitationStore, slots SlotStore, 
 	if publicBaseURL == "" {
 		publicBaseURL = defaultPublicBaseURL
 	}
-	return &Handler{store: store, invitations: invitations, slots: slots, links: links, rsvps: rsvps, membership: membership, identity: identity, enricher: enricher, now: now, newID: newID, publicBaseURL: publicBaseURL}
+	return &Handler{store: store, invitations: invitations, slots: slots, links: links, rsvps: rsvps, membership: membership, identity: identity, enricher: enricher, happenings: happenings, overlays: overlays, now: now, newID: newID, publicBaseURL: publicBaseURL}
 }
 
 func randomID() string {
@@ -86,10 +88,18 @@ func (h *Handler) Register(mux *http.ServeMux) {
 // --- request bodies (match the wire contract) ---
 
 type createEventRequest struct {
-	Title       string    `json:"title"`
-	Start       time.Time `json:"start"`
-	Location    string    `json:"location"`
-	Description string    `json:"description,omitempty"`
+	Title           string    `json:"title"`
+	Start           time.Time `json:"start"`
+	Location        string    `json:"location"`
+	Description     string    `json:"description,omitempty"`
+	DurationMinutes int       `json:"durationMinutes,omitempty"`
+}
+
+// createEventResponse is returned on a successful create. The frontend reads the
+// event itself Firestore-direct (happening + overlay); the create response only
+// needs to identify the new happening so the UI can navigate to it.
+type createEventResponse struct {
+	ID string `json:"id"`
 }
 
 type updateEventRequest struct {
@@ -101,22 +111,13 @@ type updateEventRequest struct {
 
 // --- handlers ---
 
+// createEvent creates an eventus-hosted event: a single Calendarius happening
+// (via the HappeningCreator port) plus the eventus overlay marking it as an
+// event. Reads are Firestore-direct, so the response carries only the new
+// happeningID. The caller must be a member of the space.
 func (h *Handler) createEvent(w http.ResponseWriter, r *http.Request) {
 	spaceID := r.PathValue("spaceID")
-	userID, ok := h.caller(r)
-	if !ok {
-		writeError(w, http.StatusUnauthorized, "unauthorized", "missing or invalid bearer token")
-		return
-	}
-	member, err := h.membership.IsMember(r.Context(), userID, spaceID)
-	if err != nil {
-		writeError(w, http.StatusInternalServerError, "internal", "membership check failed")
-		return
-	}
-	if !member {
-		writeError(w, http.StatusForbidden, "forbidden", "caller is not a member of the space")
-		return
-	}
+	userID, _ := h.caller(r) // CreateEvent maps an empty userID to ErrUnauthorized
 
 	var body createEventRequest
 	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
@@ -132,24 +133,25 @@ func (h *Handler) createEvent(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	now := h.now().UTC()
-	e := Event{
-		ID:          h.newID(),
-		SpaceID:     spaceID,
-		Title:       body.Title,
-		Start:       body.Start.UTC(),
-		Location:    body.Location,
-		Description: body.Description,
-		Status:      StatusActive,
-		CreatedAt:   now,
-		UpdatedAt:   now,
-		CreatedBy:   userID,
+	spec := HappeningSpec{
+		Title:           body.Title,
+		Start:           body.Start.UTC(),
+		Location:        body.Location,
+		DurationMinutes: body.DurationMinutes,
 	}
-	if err := h.store.Create(r.Context(), e); err != nil {
-		writeError(w, http.StatusInternalServerError, "internal", "failed to persist event")
+	happeningID, err := CreateEvent(r.Context(), h.membership, h.happenings, h.overlays, h.now, userID, spaceID, spec)
+	switch {
+	case errors.Is(err, ErrUnauthorized):
+		writeError(w, http.StatusUnauthorized, "unauthorized", "missing or invalid bearer token")
+		return
+	case errors.Is(err, ErrForbidden):
+		writeError(w, http.StatusForbidden, "forbidden", "caller is not a member of the space")
+		return
+	case err != nil:
+		writeError(w, http.StatusInternalServerError, "internal", "failed to create event")
 		return
 	}
-	writeJSON(w, http.StatusCreated, e)
+	writeJSON(w, http.StatusCreated, createEventResponse{ID: happeningID})
 }
 
 // listEvents returns all events of the space (active and cancelled) ordered

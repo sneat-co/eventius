@@ -62,7 +62,9 @@ func newTestServerWithEnricher(t *testing.T, members map[string]bool, clk *fixed
 	rsvps := eventus.NewDalgoRsvpStore(db)
 	ids := newSeqIDGen()
 	enricher := &spyEnricher{}
-	h := eventus.NewHandler(store, invitations, slots, links, rsvps, fakeMembership{members: members}, fakeIdentity{}, enricher, clk.now, ids, testPublicBaseURL)
+	happenings := &fakeHappeningCreator{ids: newSeqIDGen()}
+	overlays := eventus.NewDalgoOverlayStore(db)
+	h := eventus.NewHandler(store, invitations, slots, links, rsvps, fakeMembership{members: members}, fakeIdentity{}, enricher, happenings, overlays, clk.now, ids, testPublicBaseURL)
 	mux := http.NewServeMux()
 	h.Register(mux)
 	srv := httptest.NewServer(mux)
@@ -85,6 +87,19 @@ type attendanceCall struct {
 func (s *spyEnricher) RecordAttendance(_ context.Context, hostSpaceID, eventID, responderUserID string) error {
 	s.calls = append(s.calls, attendanceCall{hostSpaceID, eventID, responderUserID})
 	return nil
+}
+
+// fakeHappeningCreator stands in for the host's calendarius-backed
+// HappeningCreator: it records each spec it receives and returns a sequential
+// happening id, without touching any store.
+type fakeHappeningCreator struct {
+	ids   eventus.IDGen
+	calls []eventus.HappeningSpec
+}
+
+func (f *fakeHappeningCreator) CreateHappening(_ context.Context, _, _ string, spec eventus.HappeningSpec) (string, error) {
+	f.calls = append(f.calls, spec)
+	return f.ids(), nil
 }
 
 // newSeqIDGen yields ev1, ev2, ... so tests can address created events.
@@ -144,67 +159,84 @@ func decodeEvent(t *testing.T, resp *http.Response) map[string]any {
 	return m
 }
 
+// recordingOverlayStore records the last overlay Create so create-behaviour
+// tests can assert what was written.
+type recordingOverlayStore struct {
+	n      int
+	lastID string
+	last   eventus.EventOverlay
+}
+
+func (s *recordingOverlayStore) Create(_ context.Context, happeningID string, o eventus.EventOverlay) error {
+	s.n++
+	s.lastID = happeningID
+	s.last = o
+	return nil
+}
+
 // AC: host-creates-event
 //
 // A signed-in host who is a member of a space creates an event with a name,
-// date/time and location; the event is persisted at the module key path and is
-// retrievable with the entered fields.
-func TestCreateEvent_PersistsAndIsRetrievable(t *testing.T) {
+// date/time, location and (optional) duration. The backend creates the backing
+// Calendarius happening via the HappeningCreator port and writes the eventus
+// overlay keyed by the new happeningID; the response carries that id (the
+// frontend reads the event itself Firestore-direct).
+func TestCreateEvent_CreatesHappeningAndOverlay(t *testing.T) {
 	const host, space = "hostA", "spaceA"
 	clk := &fixedClock{t: time.Date(2026, 6, 18, 12, 0, 0, 0, time.UTC)}
-	srv, store := newTestServer(t, map[string]bool{host + "@" + space: true}, clk)
+	db := dalgo2memory.NewDB()
+	happenings := &fakeHappeningCreator{ids: func() string { return "hap-1" }}
+	overlays := &recordingOverlayStore{}
+	h := eventus.NewHandler(
+		eventus.NewDalgoStore(db), eventus.NewDalgoInvitationStore(db), eventus.NewDalgoSlotStore(db),
+		eventus.NewDalgoLinkStore(db), eventus.NewDalgoRsvpStore(db),
+		fakeMembership{members: map[string]bool{host + "@" + space: true}}, fakeIdentity{}, &spyEnricher{},
+		happenings, overlays, clk.now, newSeqIDGen(), testPublicBaseURL,
+	)
+	mux := http.NewServeMux()
+	h.Register(mux)
+	srv := httptest.NewServer(mux)
+	defer srv.Close()
 
 	start := time.Date(2026, 7, 1, 17, 30, 0, 0, time.UTC)
 	resp := doReq(t, http.MethodPost, srv.URL+"/api4eventus/spaces/"+space+"/events", host, map[string]any{
-		"title":    "Sophie's 10th Birthday",
-		"start":    start.Format(time.RFC3339),
-		"location": "123 Party Lane",
+		"title":           "Sophie's 10th Birthday",
+		"start":           start.Format(time.RFC3339),
+		"location":        "123 Party Lane",
+		"durationMinutes": 90,
 	})
 	if resp.StatusCode != http.StatusCreated {
 		t.Fatalf("create: expected 201, got %d", resp.StatusCode)
 	}
 	created := decodeEvent(t, resp)
-	if created["title"] != "Sophie's 10th Birthday" || created["location"] != "123 Party Lane" {
-		t.Fatalf("create returned wrong fields: %#v", created)
-	}
-	if created["status"] != "active" {
-		t.Fatalf("expected status active, got %v", created["status"])
-	}
-	if created["spaceID"] != space {
-		t.Fatalf("expected spaceID %q, got %v", space, created["spaceID"])
-	}
-	eventID, _ := created["id"].(string)
-	if eventID == "" {
-		t.Fatalf("expected non-empty id")
+	if created["id"] != "hap-1" {
+		t.Fatalf("expected response id=hap-1 (the happeningID), got %v", created["id"])
 	}
 
-	// Persisted at the module key path, retrievable via the store directly.
-	stored, err := store.Get(context.Background(), space, eventID)
-	if err != nil {
-		t.Fatalf("store.Get after create: %v", err)
+	// The backing happening was created with the entered timing/place + duration.
+	if len(happenings.calls) != 1 {
+		t.Fatalf("expected 1 happening create, got %d", len(happenings.calls))
 	}
-	if stored.Title != "Sophie's 10th Birthday" || stored.Location != "123 Party Lane" {
-		t.Fatalf("stored event has wrong fields: %#v", stored)
+	spec := happenings.calls[0]
+	if spec.Title != "Sophie's 10th Birthday" || spec.Location != "123 Party Lane" {
+		t.Fatalf("happening spec wrong fields: %+v", spec)
 	}
-	if !stored.Start.Equal(start) {
-		t.Fatalf("stored start %v != entered %v", stored.Start, start)
+	if !spec.Start.Equal(start) {
+		t.Fatalf("happening spec start %v != entered %v", spec.Start, start)
 	}
-	if stored.CreatedBy != host {
-		t.Fatalf("expected createdBy=%q, got %q", host, stored.CreatedBy)
+	if spec.DurationMinutes != 90 {
+		t.Fatalf("happening spec duration %d != 90", spec.DurationMinutes)
 	}
 
-	// Retrievable over HTTP with the entered fields.
-	getResp := doReq(t, http.MethodGet, srv.URL+"/api4eventus/spaces/"+space+"/events/"+eventID, host, nil)
-	if getResp.StatusCode != http.StatusOK {
-		t.Fatalf("get: expected 200, got %d", getResp.StatusCode)
+	// The eventus overlay was written keyed by the new happeningID.
+	if overlays.n != 1 || overlays.lastID != "hap-1" {
+		t.Fatalf("overlay not created for hap-1: %+v", overlays)
 	}
-	got := decodeEvent(t, getResp)
-	if got["title"] != "Sophie's 10th Birthday" || got["location"] != "123 Party Lane" {
-		t.Fatalf("get returned wrong fields: %#v", got)
+	if overlays.last.SpaceID != space || overlays.last.CreatedBy != host {
+		t.Fatalf("overlay fields wrong: %+v", overlays.last)
 	}
-	gotStart, _ := time.Parse(time.RFC3339, got["start"].(string))
-	if !gotStart.Equal(start) {
-		t.Fatalf("get start %v != entered %v", gotStart, start)
+	if !overlays.last.CreatedAt.Equal(clk.now().UTC()) {
+		t.Fatalf("overlay createdAt %v != %v", overlays.last.CreatedAt, clk.now().UTC())
 	}
 }
 
@@ -265,15 +297,10 @@ func TestOnlyHostEdits(t *testing.T) {
 	members := map[string]bool{hostA + "@" + space: true, accountB + "@" + space: true}
 	srv, store := newTestServer(t, members, clk)
 
-	// Host A creates the event.
+	// Host A owns the event (seeded directly: the update/cancel/get handlers are
+	// EventStore-backed; the create route now produces a happening+overlay).
 	origStart := time.Date(2026, 7, 1, 17, 0, 0, 0, time.UTC)
-	createResp := doReq(t, http.MethodPost, srv.URL+"/api4eventus/spaces/"+space+"/events", hostA, map[string]any{
-		"title": "Garden Party", "location": "Backyard", "start": origStart.Format(time.RFC3339),
-	})
-	if createResp.StatusCode != http.StatusCreated {
-		t.Fatalf("create: expected 201, got %d", createResp.StatusCode)
-	}
-	eventID := decodeEvent(t, createResp)["id"].(string)
+	eventID := createEventForInvites(t, store, space, hostA)
 
 	eventURL := srv.URL + "/api4eventus/spaces/" + space + "/events/" + eventID
 

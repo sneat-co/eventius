@@ -34,8 +34,8 @@ func createInvitation(t *testing.T, srvURL, space, eventID, host, familySpaceID 
 func TestIssueInviteeLink_UniqueAndIdempotent(t *testing.T) {
 	const host, space, family = "hostA", "spaceA", "smith-family-space"
 	clk := &fixedClock{t: time.Date(2026, 6, 18, 12, 0, 0, 0, time.UTC)}
-	srv, _ := newTestServer(t, map[string]bool{host + "@" + space: true}, clk)
-	eventID := createEventForInvites(t, srv.URL, space, host)
+	srv, store := newTestServer(t, map[string]bool{host + "@" + space: true}, clk)
+	eventID := createEventForInvites(t, store, space, host)
 	invID := createInvitation(t, srv.URL, space, eventID, host, family)
 
 	linkURL := srv.URL + "/api4eventus/spaces/" + space + "/events/" + eventID + "/invitations/" + invID + "/link"
@@ -84,8 +84,8 @@ func TestIssueInviteeLink_RejectsNonHost(t *testing.T) {
 	const host, other, space, family = "hostA", "accountB", "spaceA", "smith-family-space"
 	clk := &fixedClock{t: time.Date(2026, 6, 18, 12, 0, 0, 0, time.UTC)}
 	members := map[string]bool{host + "@" + space: true, other + "@" + space: true}
-	srv, _ := newTestServer(t, members, clk)
-	eventID := createEventForInvites(t, srv.URL, space, host)
+	srv, store := newTestServer(t, members, clk)
+	eventID := createEventForInvites(t, store, space, host)
 	invID := createInvitation(t, srv.URL, space, eventID, host, family)
 
 	resp := doReq(t, http.MethodPost,
@@ -99,8 +99,8 @@ func TestIssueInviteeLink_RejectsNonHost(t *testing.T) {
 func TestIssueInviteeLink_MissingInvitation(t *testing.T) {
 	const host, space = "hostA", "spaceA"
 	clk := &fixedClock{t: time.Date(2026, 6, 18, 12, 0, 0, 0, time.UTC)}
-	srv, _ := newTestServer(t, map[string]bool{host + "@" + space: true}, clk)
-	eventID := createEventForInvites(t, srv.URL, space, host)
+	srv, store := newTestServer(t, map[string]bool{host + "@" + space: true}, clk)
+	eventID := createEventForInvites(t, store, space, host)
 
 	resp := doReq(t, http.MethodPost,
 		srv.URL+"/api4eventus/spaces/"+space+"/events/"+eventID+"/invitations/nope/link", host, nil)
@@ -118,8 +118,8 @@ func TestIssueInviteeLink_MissingInvitation(t *testing.T) {
 func TestIssueOpenLink_AnonymousAndIdempotent(t *testing.T) {
 	const host, space = "hostA", "spaceA"
 	clk := &fixedClock{t: time.Date(2026, 6, 18, 12, 0, 0, 0, time.UTC)}
-	srv, _ := newTestServer(t, map[string]bool{host + "@" + space: true}, clk)
-	eventID := createEventForInvites(t, srv.URL, space, host)
+	srv, store := newTestServer(t, map[string]bool{host + "@" + space: true}, clk)
+	eventID := createEventForInvites(t, store, space, host)
 
 	openURL := srv.URL + "/api4eventus/spaces/" + space + "/events/" + eventID + "/open-link"
 	resp := doReq(t, http.MethodPost, openURL, host, nil)
@@ -163,8 +163,8 @@ func TestIssueOpenLink_RejectsNonHost(t *testing.T) {
 	const host, other, space = "hostA", "accountB", "spaceA"
 	clk := &fixedClock{t: time.Date(2026, 6, 18, 12, 0, 0, 0, time.UTC)}
 	members := map[string]bool{host + "@" + space: true, other + "@" + space: true}
-	srv, _ := newTestServer(t, members, clk)
-	eventID := createEventForInvites(t, srv.URL, space, host)
+	srv, store := newTestServer(t, members, clk)
+	eventID := createEventForInvites(t, store, space, host)
 
 	resp := doReq(t, http.MethodPost,
 		srv.URL+"/api4eventus/spaces/"+space+"/events/"+eventID+"/open-link", other, nil)
@@ -190,8 +190,8 @@ func TestResolveToken_UnknownToken404(t *testing.T) {
 func TestResolveToken_CancelledEventOpenFalse(t *testing.T) {
 	const host, space = "hostA", "spaceA"
 	clk := &fixedClock{t: time.Date(2026, 6, 18, 12, 0, 0, 0, time.UTC)}
-	srv, _ := newTestServer(t, map[string]bool{host + "@" + space: true}, clk)
-	eventID := createEventForInvites(t, srv.URL, space, host)
+	srv, store := newTestServer(t, map[string]bool{host + "@" + space: true}, clk)
+	eventID := createEventForInvites(t, store, space, host)
 
 	resp := doReq(t, http.MethodPost,
 		srv.URL+"/api4eventus/spaces/"+space+"/events/"+eventID+"/open-link", host, nil)

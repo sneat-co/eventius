@@ -54,8 +54,8 @@ func decodeRsvpList(t *testing.T, resp *http.Response) []map[string]any {
 func TestSubmitRsvp_FullFieldsCapturedAndVisibleToHost(t *testing.T) {
 	const host, space, family = "hostA", "spaceA", "smith-family-space"
 	clk := &fixedClock{t: time.Date(2026, 6, 18, 12, 0, 0, 0, time.UTC)}
-	srv, _ := newTestServer(t, map[string]bool{host + "@" + space: true}, clk)
-	eventID := createEventForInvites(t, srv.URL, space, host)
+	srv, store := newTestServer(t, map[string]bool{host + "@" + space: true}, clk)
+	eventID := createEventForInvites(t, store, space, host)
 	invID := createInvitation(t, srv.URL, space, eventID, host, family)
 	token := issueInviteeToken(t, srv.URL, space, eventID, invID, host)
 
@@ -97,8 +97,8 @@ func TestSubmitRsvp_FullFieldsCapturedAndVisibleToHost(t *testing.T) {
 func TestSubmitRsvp_NoForcesHeadcountZero(t *testing.T) {
 	const host, space = "hostA", "spaceA"
 	clk := &fixedClock{t: time.Date(2026, 6, 18, 12, 0, 0, 0, time.UTC)}
-	srv, _ := newTestServer(t, map[string]bool{host + "@" + space: true}, clk)
-	eventID := createEventForInvites(t, srv.URL, space, host)
+	srv, store := newTestServer(t, map[string]bool{host + "@" + space: true}, clk)
+	eventID := createEventForInvites(t, store, space, host)
 	token := issueOpenToken(t, srv.URL, space, eventID, host)
 
 	resp := doReq(t, http.MethodPost, srv.URL+"/api4eventus/rsvp/"+token, "", map[string]any{
@@ -131,8 +131,8 @@ func TestSubmitRsvp_AnonymousDoesNotJoinSpace(t *testing.T) {
 	const host, space = "hostA", "spaceA"
 	clk := &fixedClock{t: time.Date(2026, 6, 18, 12, 0, 0, 0, time.UTC)}
 	members := map[string]bool{host + "@" + space: true}
-	srv, _ := newTestServer(t, members, clk)
-	eventID := createEventForInvites(t, srv.URL, space, host)
+	srv, store := newTestServer(t, members, clk)
+	eventID := createEventForInvites(t, store, space, host)
 	token := issueOpenToken(t, srv.URL, space, eventID, host)
 
 	before := snapshotMembers(members)
@@ -160,8 +160,8 @@ func TestSubmitRsvp_BearerSetsViaAccountTrue(t *testing.T) {
 	const host, space, guest = "hostA", "spaceA", "guestAccount"
 	clk := &fixedClock{t: time.Date(2026, 6, 18, 12, 0, 0, 0, time.UTC)}
 	// guest is deliberately NOT a member of the space.
-	srv, _ := newTestServer(t, map[string]bool{host + "@" + space: true}, clk)
-	eventID := createEventForInvites(t, srv.URL, space, host)
+	srv, store := newTestServer(t, map[string]bool{host + "@" + space: true}, clk)
+	eventID := createEventForInvites(t, store, space, host)
 	token := issueOpenToken(t, srv.URL, space, eventID, host)
 
 	resp := doReq(t, http.MethodPost, srv.URL+"/api4eventus/rsvp/"+token, guest, map[string]any{
@@ -192,8 +192,8 @@ func TestSubmitRsvp_UnknownToken404(t *testing.T) {
 func TestSubmitRsvp_CancelledEventClosed(t *testing.T) {
 	const host, space = "hostA", "spaceA"
 	clk := &fixedClock{t: time.Date(2026, 6, 18, 12, 0, 0, 0, time.UTC)}
-	srv, _ := newTestServer(t, map[string]bool{host + "@" + space: true}, clk)
-	eventID := createEventForInvites(t, srv.URL, space, host)
+	srv, store := newTestServer(t, map[string]bool{host + "@" + space: true}, clk)
+	eventID := createEventForInvites(t, store, space, host)
 	token := issueOpenToken(t, srv.URL, space, eventID, host)
 
 	cancel := doReq(t, http.MethodPost,
@@ -215,8 +215,8 @@ func TestSubmitRsvp_CancelledEventClosed(t *testing.T) {
 func TestListRsvps_RequiresMembership(t *testing.T) {
 	const host, stranger, space = "hostA", "stranger", "spaceA"
 	clk := &fixedClock{t: time.Date(2026, 6, 18, 12, 0, 0, 0, time.UTC)}
-	srv, _ := newTestServer(t, map[string]bool{host + "@" + space: true}, clk)
-	eventID := createEventForInvites(t, srv.URL, space, host)
+	srv, store := newTestServer(t, map[string]bool{host + "@" + space: true}, clk)
+	eventID := createEventForInvites(t, store, space, host)
 
 	// Non-member -> 403.
 	resp := listRsvps(t, srv.URL, space, eventID, stranger)
@@ -246,8 +246,8 @@ func updateRsvp(t *testing.T, srvURL, token, rsvpID, bearer string, body map[str
 func TestSubmitRsvp_PerInviteeAttributesToInvitation(t *testing.T) {
 	const host, space, family = "hostA", "spaceA", "smith-family-space"
 	clk := &fixedClock{t: time.Date(2026, 6, 18, 12, 0, 0, 0, time.UTC)}
-	srv, _ := newTestServer(t, map[string]bool{host + "@" + space: true}, clk)
-	eventID := createEventForInvites(t, srv.URL, space, host)
+	srv, store := newTestServer(t, map[string]bool{host + "@" + space: true}, clk)
+	eventID := createEventForInvites(t, store, space, host)
 	invID := createInvitation(t, srv.URL, space, eventID, host, family)
 	token := issueInviteeToken(t, srv.URL, space, eventID, invID, host)
 
@@ -275,8 +275,8 @@ func TestSubmitRsvp_PerInviteeAttributesToInvitation(t *testing.T) {
 func TestSubmitRsvp_OpenLinkRequiresSelfIdentifiedName(t *testing.T) {
 	const host, space = "hostA", "spaceA"
 	clk := &fixedClock{t: time.Date(2026, 6, 18, 12, 0, 0, 0, time.UTC)}
-	srv, _ := newTestServer(t, map[string]bool{host + "@" + space: true}, clk)
-	eventID := createEventForInvites(t, srv.URL, space, host)
+	srv, store := newTestServer(t, map[string]bool{host + "@" + space: true}, clk)
+	eventID := createEventForInvites(t, store, space, host)
 	token := issueOpenToken(t, srv.URL, space, eventID, host)
 
 	// Missing name -> 400.
@@ -328,8 +328,8 @@ func TestSubmitRsvp_OpenLinkRequiresSelfIdentifiedName(t *testing.T) {
 func TestSubmitRsvp_PerInviteeResubmitReplacesYesWithNo(t *testing.T) {
 	const host, space, family = "hostA", "spaceA", "smith-family-space"
 	clk := &fixedClock{t: time.Date(2026, 6, 18, 12, 0, 0, 0, time.UTC)}
-	srv, _ := newTestServer(t, map[string]bool{host + "@" + space: true}, clk)
-	eventID := createEventForInvites(t, srv.URL, space, host)
+	srv, store := newTestServer(t, map[string]bool{host + "@" + space: true}, clk)
+	eventID := createEventForInvites(t, store, space, host)
 	invID := createInvitation(t, srv.URL, space, eventID, host, family)
 	token := issueInviteeToken(t, srv.URL, space, eventID, invID, host)
 
@@ -372,8 +372,8 @@ func TestSubmitRsvp_PerInviteeResubmitReplacesYesWithNo(t *testing.T) {
 func TestUpdateRsvp_ReplacesOpenLinkResponseWhileOpen(t *testing.T) {
 	const host, space = "hostA", "spaceA"
 	clk := &fixedClock{t: time.Date(2026, 6, 18, 12, 0, 0, 0, time.UTC)}
-	srv, _ := newTestServer(t, map[string]bool{host + "@" + space: true}, clk)
-	eventID := createEventForInvites(t, srv.URL, space, host)
+	srv, store := newTestServer(t, map[string]bool{host + "@" + space: true}, clk)
+	eventID := createEventForInvites(t, store, space, host)
 	token := issueOpenToken(t, srv.URL, space, eventID, host)
 
 	created := decodeEvent(t, doReq(t, http.MethodPost, srv.URL+"/api4eventus/rsvp/"+token, "", map[string]any{
@@ -408,8 +408,8 @@ func TestUpdateRsvp_ReplacesOpenLinkResponseWhileOpen(t *testing.T) {
 func TestUpdateRsvp_CancelledEvent409(t *testing.T) {
 	const host, space = "hostA", "spaceA"
 	clk := &fixedClock{t: time.Date(2026, 6, 18, 12, 0, 0, 0, time.UTC)}
-	srv, _ := newTestServer(t, map[string]bool{host + "@" + space: true}, clk)
-	eventID := createEventForInvites(t, srv.URL, space, host)
+	srv, store := newTestServer(t, map[string]bool{host + "@" + space: true}, clk)
+	eventID := createEventForInvites(t, store, space, host)
 	token := issueOpenToken(t, srv.URL, space, eventID, host)
 
 	created := decodeEvent(t, doReq(t, http.MethodPost, srv.URL+"/api4eventus/rsvp/"+token, "", map[string]any{
@@ -439,8 +439,8 @@ func TestUpdateRsvp_CancelledEvent409(t *testing.T) {
 func TestUpdateRsvp_UnknownRsvpID404(t *testing.T) {
 	const host, space = "hostA", "spaceA"
 	clk := &fixedClock{t: time.Date(2026, 6, 18, 12, 0, 0, 0, time.UTC)}
-	srv, _ := newTestServer(t, map[string]bool{host + "@" + space: true}, clk)
-	eventID := createEventForInvites(t, srv.URL, space, host)
+	srv, store := newTestServer(t, map[string]bool{host + "@" + space: true}, clk)
+	eventID := createEventForInvites(t, store, space, host)
 	token := issueOpenToken(t, srv.URL, space, eventID, host)
 
 	resp := updateRsvp(t, srv.URL, token, "no-such-rsvp", "", map[string]any{

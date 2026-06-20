@@ -46,8 +46,8 @@ func decodeSlots(t *testing.T, resp *http.Response) []map[string]any {
 func TestDefineSlots_PersistedAndOpen(t *testing.T) {
 	const host, space = "hostA", "spaceA"
 	clk := &fixedClock{t: time.Date(2026, 6, 18, 12, 0, 0, 0, time.UTC)}
-	srv, _ := newTestServer(t, map[string]bool{host + "@" + space: true}, clk)
-	eventID := createEventForInvites(t, srv.URL, space, host)
+	srv, store := newTestServer(t, map[string]bool{host + "@" + space: true}, clk)
+	eventID := createEventForInvites(t, store, space, host)
 	slotsURL := srv.URL + "/api4eventus/spaces/" + space + "/events/" + eventID + "/slots"
 
 	for _, label := range []string{"Drinks", "Cake"} {
@@ -93,8 +93,8 @@ func TestDefineSlot_RejectsNonHost(t *testing.T) {
 	const host, other, space = "hostA", "accountB", "spaceA"
 	clk := &fixedClock{t: time.Date(2026, 6, 18, 12, 0, 0, 0, time.UTC)}
 	members := map[string]bool{host + "@" + space: true, other + "@" + space: true}
-	srv, _ := newTestServer(t, members, clk)
-	eventID := createEventForInvites(t, srv.URL, space, host)
+	srv, store := newTestServer(t, members, clk)
+	eventID := createEventForInvites(t, store, space, host)
 	slotsURL := srv.URL + "/api4eventus/spaces/" + space + "/events/" + eventID + "/slots"
 
 	resp := doReq(t, http.MethodPost, slotsURL, other, map[string]any{"label": "Drinks"})
@@ -121,8 +121,8 @@ func TestClaimSlot_PreventsDuplicatesAndReleaseReopens(t *testing.T) {
 	const jones, jonesLabel = "jones-family-space", "Jones Family"
 	clk := &fixedClock{t: time.Date(2026, 6, 18, 12, 0, 0, 0, time.UTC)}
 	members := map[string]bool{host + "@" + space: true}
-	srv, _ := newTestServer(t, members, clk)
-	eventID := createEventForInvites(t, srv.URL, space, host)
+	srv, store := newTestServer(t, members, clk)
+	eventID := createEventForInvites(t, store, space, host)
 	slotsURL := srv.URL + "/api4eventus/spaces/" + space + "/events/" + eventID + "/slots"
 
 	// Host defines "Drinks".
@@ -200,8 +200,8 @@ func TestClaimSlot_PreventsDuplicatesAndReleaseReopens(t *testing.T) {
 func TestSlotEndpoints_RejectNonMember(t *testing.T) {
 	const host, space = "hostA", "spaceA"
 	clk := &fixedClock{t: time.Date(2026, 6, 18, 12, 0, 0, 0, time.UTC)}
-	srv, _ := newTestServer(t, map[string]bool{host + "@" + space: true}, clk)
-	eventID := createEventForInvites(t, srv.URL, space, host)
+	srv, store := newTestServer(t, map[string]bool{host + "@" + space: true}, clk)
+	eventID := createEventForInvites(t, store, space, host)
 	slotsURL := srv.URL + "/api4eventus/spaces/" + space + "/events/" + eventID + "/slots"
 
 	defResp := doReq(t, http.MethodPost, slotsURL, host, map[string]any{"label": "Drinks"})
