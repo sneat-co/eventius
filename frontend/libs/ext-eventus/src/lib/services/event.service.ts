@@ -1,11 +1,7 @@
 import { HttpClient } from '@angular/common/http';
 import { InjectionToken, Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
-import {
-  ICreateEventRequest,
-  IEvent,
-  IUpdateEventRequest,
-} from '../models/event';
+import { IEvent, IUpdateEventRequest } from '../models/event';
 
 /**
  * Base URL the Eventus API is served from (without a trailing slash), e.g.
@@ -37,13 +33,9 @@ export class EventService {
     return `${this.eventsUrl(spaceID)}/${encodeURIComponent(eventID)}`;
   }
 
-  /** Create an event within the space. (AC: host-creates-event) */
-  createEvent(
-    spaceID: string,
-    request: ICreateEventRequest,
-  ): Observable<IEvent> {
-    return this.http.post<IEvent>(this.eventsUrl(spaceID), request);
-  }
+  // Create now goes through EventusEventService.createEvent (authenticated
+  // SneatApiService, /v0/api4eventus). This bespoke client retains only the
+  // read/edit methods still used by the (legacy) event/edit pages.
 
   /** List the space's events. (AC: host-creates-event — listable) */
   listEvents(spaceID: string): Observable<IEvent[]> {

@@ -8,6 +8,7 @@ import {
 } from '@sneat/extension-calendarius-core';
 import { ModuleSpaceItemService } from '@sneat/space-services';
 import { Observable, combineLatest, map } from 'rxjs';
+import { ICreateEventRequest, ICreateEventResponse } from '../models/event';
 import {
   IEventusEventBrief,
   IEventusEventDbo,
@@ -71,6 +72,23 @@ export class EventusEventService {
       map(([overlays, happenings]) =>
         selectEventListItems(overlays, happenings),
       ),
+    );
+  }
+
+  /**
+   * Create an event in the space. The write goes through the backend (prod
+   * Firestore rules deny client writes); the authenticated SneatApiService
+   * attaches the caller's bearer token and targets `/v0/api4eventus/...`. The
+   * backend creates the Calendarius happening + eventus overlay and returns the
+   * new id; the event itself is then read Firestore-direct. (AC: host-creates-event)
+   */
+  createEvent(
+    spaceID: string,
+    request: ICreateEventRequest,
+  ): Observable<ICreateEventResponse> {
+    return this.sneatApiService.post<ICreateEventResponse>(
+      `api4eventus/spaces/${encodeURIComponent(spaceID)}/events`,
+      request,
     );
   }
 

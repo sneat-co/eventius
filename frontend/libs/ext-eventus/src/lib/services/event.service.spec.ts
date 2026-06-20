@@ -36,18 +36,7 @@ describe('EventService', () => {
 
   afterEach(() => httpMock.verify());
 
-  it('POSTs to create an event', () => {
-    service.createEvent('space1', {
-      title: "Sophie's 10th Birthday",
-      start: '2026-07-01T15:00:00Z',
-      location: '123 Main St',
-    }).subscribe((event) => expect(event).toEqual(sampleEvent));
-
-    const req = httpMock.expectOne('/api4eventus/spaces/space1/events');
-    expect(req.request.method).toBe('POST');
-    expect(req.request.body.title).toBe("Sophie's 10th Birthday");
-    req.flush(sampleEvent);
-  });
+  // Create moved to EventusEventService (authenticated SneatApiService, /v0).
 
   it('GETs the list of events', () => {
     service.listEvents('space1').subscribe((events) =>

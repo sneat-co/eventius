@@ -18,7 +18,7 @@ import {
 } from '@ionic/angular/standalone';
 import { extractErrorMessage } from '../../services/api-error';
 import { ICreateEventRequest } from '../../models/event';
-import { EventService } from '../../services/event.service';
+import { EventusEventService } from '../../services/eventus-event.service';
 
 // Host screen to create an event (title, date/time, location, description).
 // On success it navigates to the created event's view page.
@@ -44,7 +44,7 @@ import { EventService } from '../../services/event.service';
   ],
 })
 export class CreateEventPageComponent {
-  private readonly eventService = inject(EventService);
+  private readonly eventService = inject(EventusEventService);
   private readonly router = inject(Router);
 
   /** Host space the event is created in (from the route). */
@@ -55,6 +55,8 @@ export class CreateEventPageComponent {
   protected start = '';
   protected location = '';
   protected description = '';
+  /** Event length in minutes (default 60); reuses Calendarius's duration model. */
+  protected durationMinutes = 60;
 
   protected readonly submitting = signal(false);
   protected readonly error = signal<string | undefined>(undefined);
@@ -81,17 +83,20 @@ export class CreateEventPageComponent {
     if (description) {
       request.description = description;
     }
+    if (this.durationMinutes > 0) {
+      request.durationMinutes = this.durationMinutes;
+    }
 
     this.submitting.set(true);
     this.error.set(undefined);
     this.eventService.createEvent(this.spaceID(), request).subscribe({
-      next: (event) => {
+      next: (created) => {
         void this.router.navigate([
           '/space',
           this.spaceType(),
           this.spaceID(),
           'events',
-          event.id,
+          created.id,
         ]);
       },
       error: (err: unknown) => {
