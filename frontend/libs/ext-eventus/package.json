@@ -13,17 +13,17 @@
     "@angular/fire": "20.0.1",
     "rxjs": "~7.8.0",
     "qrcode": "^1.5.4",
-    "@sneat/api": "0.9.0",
-    "@sneat/auth-core": "0.9.0",
-    "@sneat/auth-models": "0.9.0",
-    "@sneat/auth-ui": "0.9.0",
-    "@sneat/contactus-services": "0.9.0",
-    "@sneat/core": "0.9.0",
-    "@sneat/dto": "0.9.0",
-    "@sneat/space-components": "0.9.0",
-    "@sneat/space-services": "0.9.0",
-    "@sneat/space-models": "0.9.0",
-    "@sneat/ui": "0.9.0"
+    "@sneat/api": "0.11.0",
+    "@sneat/auth-core": "0.11.0",
+    "@sneat/auth-models": "0.11.0",
+    "@sneat/auth-ui": "0.11.0",
+    "@sneat/contactus-services": "0.11.0",
+    "@sneat/core": "0.11.0",
+    "@sneat/dto": "0.11.0",
+    "@sneat/space-components": "0.11.0",
+    "@sneat/space-services": "0.11.0",
+    "@sneat/space-models": "0.11.0",
+    "@sneat/ui": "0.11.0"
   },
   "sideEffects": false
 }
