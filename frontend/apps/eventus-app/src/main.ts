@@ -1,6 +1,10 @@
 // Main entry point for eventus.app
 import { bootstrapApplication } from '@angular/platform-browser';
-import { provideRouter, withComponentInputBinding } from '@angular/router';
+import {
+  provideRouter,
+  withComponentInputBinding,
+  withRouterConfig,
+} from '@angular/router';
 import {
   getStandardSneatProviders,
   provideAppInfo,
@@ -22,7 +26,14 @@ bootstrapApplication(App, {
     provideAppInfo({ appId: 'eventus' as SneatApp, appTitle: 'Eventus' }),
     // withComponentInputBinding(): the ext-eventus event pages read spaceID (and
     // eventID) via input.required(), bound from the route params.
-    provideRouter([...appRoutes, ...authRoutes], withComponentInputBinding()),
+    // paramsInheritanceStrategy 'always': events/:eventID pages also inherit the
+    // parent space route's :spaceType/:spaceID params (without this, a child
+    // route that has its own param does not inherit the parent's).
+    provideRouter(
+      [...appRoutes, ...authRoutes],
+      withComponentInputBinding(),
+      withRouterConfig({ paramsInheritanceStrategy: 'always' }),
+    ),
     provideRolesByType(undefined),
   ],
 }).catch((err) => console.error(err));
