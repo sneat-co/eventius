@@ -5,7 +5,7 @@ import { IIdAndBriefAndDbo } from '@sneat/core';
 import {
   IHappeningBrief,
   IHappeningDbo,
-} from '@sneat/extension-calendarius-core';
+} from '@sneat/extension-calendarius-contract';
 import { ModuleSpaceItemService } from '@sneat/space-services';
 import { Observable, combineLatest, map } from 'rxjs';
 import { ICreateEventRequest, ICreateEventResponse } from '../models/event';
