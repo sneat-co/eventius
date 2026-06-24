@@ -16,13 +16,14 @@ import { of } from 'rxjs';
 // wiring and assert a page actually receives the space context — a missing router
 // feature is what made the page fail to open.
 //
-// @sneat/extension-eventus is imported via dynamic import() only: eventus-app
-// references it solely as a lazy route, and nx forbids mixing static + lazy
-// imports of one lib.
+// @sneat/extension-eventus-shared is imported via dynamic import() only:
+// eventus-app references it solely as a lazy route, and nx forbids mixing static
+// + lazy imports of one lib.
 describe('eventus pages receive the space context from the host route', () => {
   beforeEach(async () => {
-    const { EventusEventService, eventusRoutes } = await import(
-      '@sneat/extension-eventus'
+    const { eventusRoutes } = await import('@sneat/extension-eventus-shared');
+    const { EVENTUS_EVENT_SERVICE } = await import(
+      '@sneat/extension-eventus-contract'
     );
     const routes: Route[] = [
       { path: 'space/:spaceType/:spaceID', children: eventusRoutes },
@@ -35,7 +36,10 @@ describe('eventus pages receive the space context from the host route', () => {
           withRouterConfig({ paramsInheritanceStrategy: 'always' }),
         ),
         // Mock the events read so the list page renders without Firestore.
-        { provide: EventusEventService, useValue: { watchEvents: () => of([]) } },
+        {
+          provide: EVENTUS_EVENT_SERVICE,
+          useValue: { watchEvents: () => of([]) },
+        },
       ],
     });
   });

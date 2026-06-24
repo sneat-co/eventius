@@ -25,8 +25,36 @@ export default [
               onlyDependOnLibsWithTags: ['scope:eventus'],
             },
             {
+              sourceTag: 'type:contract',
+              onlyDependOnLibsWithTags: ['type:contract'],
+            },
+            {
+              // per-extension scope (scope:eventus) is deliberately NOT allowed:
+              // -internal carries it, so allowing it would defeat the load-bearing
+              // `type:shared MUST NOT depend on type:internal` rule. Shared reaches
+              // its own contract via type:contract.
+              sourceTag: 'type:shared',
+              onlyDependOnLibsWithTags: ['type:contract', 'type:shared'],
+            },
+            {
+              sourceTag: 'type:internal',
+              onlyDependOnLibsWithTags: [
+                'type:contract',
+                'type:shared',
+                'type:internal',
+                'scope:eventus',
+              ],
+            },
+            {
+              // The app is the composition root: it may consume every tier,
+              // including type:internal (to wire provider factories at bootstrap).
               sourceTag: 'type:app',
-              onlyDependOnLibsWithTags: ['type:lib'],
+              onlyDependOnLibsWithTags: [
+                'type:lib',
+                'type:contract',
+                'type:shared',
+                'type:internal',
+              ],
             },
             {
               sourceTag: 'type:e2e',
@@ -34,7 +62,7 @@ export default [
             },
             {
               sourceTag: 'type:lib',
-              onlyDependOnLibsWithTags: ['type:lib'],
+              onlyDependOnLibsWithTags: ['type:lib', 'type:contract'],
             },
           ],
         },
