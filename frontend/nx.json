@@ -60,7 +60,11 @@
     }
   },
   "release": {
-    "projects": ["ext-eventus"],
+    "projects": [
+      "ext-eventus-contract",
+      "ext-eventus-internal",
+      "ext-eventus-shared"
+    ],
     "projectsRelationship": "independent",
     "docker": {
       "skipVersionActions": true

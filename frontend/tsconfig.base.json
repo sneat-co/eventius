@@ -15,7 +15,15 @@
     "skipDefaultLibCheck": true,
     "baseUrl": ".",
     "paths": {
-      "@sneat/extension-eventus": ["./libs/ext-eventus/src/index.ts"]
+      "@sneat/extension-eventus-contract": [
+        "./libs/extensions/eventus/contract/src/index.ts"
+      ],
+      "@sneat/extension-eventus-internal": [
+        "./libs/extensions/eventus/internal/src/index.ts"
+      ],
+      "@sneat/extension-eventus-shared": [
+        "./libs/extensions/eventus/shared/src/index.ts"
+      ]
     }
   },
   "exclude": ["node_modules", "tmp"]

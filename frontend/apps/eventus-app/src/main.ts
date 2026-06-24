@@ -12,6 +12,7 @@ import {
 } from '@sneat/app';
 import { SneatApp } from '@sneat/core';
 import { authRoutes } from '@sneat/auth-ui';
+import { provideEventusInternal } from '@sneat/extension-eventus-internal';
 import { App } from './app/app';
 import { appRoutes } from './app/app.routes';
 import { eventusAppEnvironmentConfig } from './environments/environment';
@@ -35,6 +36,9 @@ bootstrapApplication(App, {
       withRouterConfig({ paramsInheritanceStrategy: 'always' }),
     ),
     provideRolesByType(undefined),
+    // Binds the concrete eventus services to their contract tokens so the
+    // shared pages/space-menu (which inject the I*Service tokens) resolve.
+    ...provideEventusInternal(),
   ],
 }).catch((err) => console.error(err));
 
