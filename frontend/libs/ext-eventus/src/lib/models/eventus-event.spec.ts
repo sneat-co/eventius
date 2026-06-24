@@ -2,7 +2,7 @@ import { IIdAndBriefAndDbo } from '@sneat/core';
 import {
   IHappeningBrief,
   IHappeningDbo,
-} from '@sneat/extension-calendarius-core';
+} from '@sneat/extension-calendarius-contract';
 import {
   IEventusEventBrief,
   IEventusEventDbo,

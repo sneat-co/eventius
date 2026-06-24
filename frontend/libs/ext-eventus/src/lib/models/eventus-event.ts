@@ -4,7 +4,7 @@ import {
   IHappeningBrief,
   IHappeningDbo,
   ISingleHappeningDbo,
-} from '@sneat/extension-calendarius-core';
+} from '@sneat/extension-calendarius-contract';
 
 // Eventus hosting overlay on a Calendarius happening.
 //
