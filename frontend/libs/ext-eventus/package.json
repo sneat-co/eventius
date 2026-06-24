@@ -1,6 +1,6 @@
 {
   "name": "@sneat/extension-eventus",
-  "version": "0.0.2",
+  "version": "0.0.3",
   "publishConfig": {
     "access": "public"
   },
@@ -17,7 +17,7 @@
     "@sneat/auth-core": "0.11.0",
     "@sneat/auth-models": "0.11.0",
     "@sneat/auth-ui": "0.11.0",
-    "@sneat/contactus-services": "0.11.0",
+    "@sneat/extension-contactus-internal": "0.12.2",
     "@sneat/core": "0.11.0",
     "@sneat/dto": "0.11.0",
     "@sneat/extension-calendarius-core": "0.12.0",
