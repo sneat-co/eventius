@@ -1,5 +1,4 @@
 import { InjectionToken } from '@angular/core';
-import { IIdAndBriefAndDbo } from '@sneat/core';
 import { Observable } from 'rxjs';
 import {
   IBringAlongSlot,
@@ -13,11 +12,7 @@ import {
   IEvent,
   IUpdateEventRequest,
 } from '../models/event';
-import {
-  IEventusEventBrief,
-  IEventusEventDbo,
-  IEventusEventListItem,
-} from '../models/eventus-event';
+import { IEventusEventListItem } from '../models/eventus-event';
 import { IAddInviteeRequest, IInvitation } from '../models/invitation';
 import { IRsvp, IRsvpContext, ISubmitRsvpRequest } from '../models/rsvp';
 import { IRsvpLink } from '../models/rsvp-link';
@@ -41,16 +36,13 @@ export interface IEventService {
 
 export const EVENT_SERVICE = new InjectionToken<IEventService>('EventService');
 
-/** Firestore-direct access to the eventus hosting overlays + event creation. */
+/** Firestore-direct access to a space's eventus events + event creation. */
 export interface IEventusEventService {
   watchEvents(spaceID: string): Observable<IEventusEventListItem[]>;
   createEvent(
     spaceID: string,
     request: ICreateEventRequest,
   ): Observable<ICreateEventResponse>;
-  watchEventOverlays(
-    spaceID: string,
-  ): Observable<IIdAndBriefAndDbo<IEventusEventBrief, IEventusEventDbo>[]>;
 }
 
 export const EVENTUS_EVENT_SERVICE = new InjectionToken<IEventusEventService>(

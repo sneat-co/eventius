@@ -1,61 +1,53 @@
 import { IIdAndBriefAndDbo } from '@sneat/core';
-import { IWithCreated, IWithSpaceIDs } from '@sneat/dto';
 import {
   IHappeningBrief,
   IHappeningDbo,
   ISingleHappeningDbo,
 } from '@sneat/extension-calendarius-contract';
 
-// Eventus hosting overlay on a Calendarius happening.
-//
-// The overlay document id EQUALS the happeningID, so the overlay both (a) marks
-// a happening as an eventus-hosted event — the interim "is this an event?"
-// marker until the shared `'event'` HappeningKind lands (deferred with the
-// sneat-libs batch) — and (b) carries eventus-only extras. Display fields
-// (title, start, location, status) live on the happening, NOT here, so there is
-// no duplication of the calendar entity.
-//
-// Stored at `spaces/{spaceID}/ext/eventus/events/{happeningID}`.
+// An eventus event IS a Calendarius happening of kind `'event'`. There is no
+// separate overlay document: the happening carries the `kind` marker (so events
+// can be queried with `kind == 'event'`) and any eventus-only extras live under
+// `happening.ext.eventus`. Display fields (title, start, location, status) are
+// the happening's own fields.
 
+/** Eventus-only extras embedded under `happening.ext.eventus`. */
 export interface IEventusEventBrief {
   /** listus list id holding the bring-along / give-away items, when attached. */
   readonly bringAlongListID?: string;
 }
 
-export type IEventusEventDbo = IEventusEventBrief & IWithSpaceIDs & IWithCreated;
-
-type EventOverlay = IIdAndBriefAndDbo<IEventusEventBrief, IEventusEventDbo>;
 type Happening = IIdAndBriefAndDbo<IHappeningBrief, IHappeningDbo>;
+
+/** The Calendarius HappeningKind value that marks a happening as an eventus event. */
+export const EVENT_HAPPENING_KIND = 'event';
 
 /** A row for the eventus events list: a happening that is an eventus event. */
 export interface IEventusEventListItem {
-  /** happeningID (overlay and happening share this id). */
+  /** happeningID. */
   readonly id: string;
   readonly title: string;
   /** Display start: ISO from the single happening, or `date[ time]` from its slot. */
   readonly start?: string;
   readonly happening: Happening;
-  readonly overlay?: EventOverlay;
 }
 
 /**
- * Pure join: the events list is the set of happenings that have an eventus
- * overlay (interim "is-event" marker), projected to list rows. Kept pure so the
- * join — the bug-prone part — is unit-testable without Firestore.
+ * Pure projection: the events list is the set of happenings whose kind is
+ * `'event'`, projected to list rows. Kept pure so it is unit-testable without
+ * Firestore. The service already narrows the query to `kind == 'event'`; this
+ * filters again defensively so the projection is correct for any input.
  */
 export function selectEventListItems(
-  overlays: readonly EventOverlay[],
   happenings: readonly Happening[],
 ): IEventusEventListItem[] {
-  const overlayById = new Map(overlays.map((o) => [o.id, o]));
   return happenings
-    .filter((h) => overlayById.has(h.id))
+    .filter((h) => (h.dbo?.kind ?? h.brief?.kind) === EVENT_HAPPENING_KIND)
     .map((h) => ({
       id: h.id,
       title: h.dbo?.title ?? h.brief?.title ?? '',
       start: eventStart(h.dbo),
       happening: h,
-      overlay: overlayById.get(h.id),
     }));
 }
 
