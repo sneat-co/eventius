@@ -31,7 +31,7 @@
     "@sneat/datagrid": "0.11.0",
     "@sneat/dto": "0.11.0",
     "@sneat/ext-assetus-components": "0.11.0",
-    "@sneat/extension-calendarius-contract": "0.12.1",
+    "@sneat/extension-calendarius-contract": "0.15.2",
     "@sneat/extension-contactus-contract": "0.12.1",
     "@sneat/extension-contactus-internal": "0.12.2",
     "@sneat/extension-contactus-shared": "0.12.2",
