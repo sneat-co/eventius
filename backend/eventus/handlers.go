@@ -28,7 +28,6 @@ type Handler struct {
 	identity      UserIdentity
 	enricher      GraphEnricher
 	happenings    HappeningCreator
-	overlays      OverlayStore
 	now           Clock
 	newID         IDGen
 	publicBaseURL string
@@ -41,7 +40,7 @@ const defaultPublicBaseURL = "https://eventus.sneat.app"
 // NewHandler builds a Handler. now and newID may be nil, in which case
 // production defaults (wall clock, random hex id) are used. publicBaseURL may
 // be empty, in which case defaultPublicBaseURL is used.
-func NewHandler(store EventStore, invitations InvitationStore, slots SlotStore, links LinkStore, rsvps RsvpStore, membership Membership, identity UserIdentity, enricher GraphEnricher, happenings HappeningCreator, overlays OverlayStore, now Clock, newID IDGen, publicBaseURL string) *Handler {
+func NewHandler(store EventStore, invitations InvitationStore, slots SlotStore, links LinkStore, rsvps RsvpStore, membership Membership, identity UserIdentity, enricher GraphEnricher, happenings HappeningCreator, now Clock, newID IDGen, publicBaseURL string) *Handler {
 	if now == nil {
 		now = time.Now
 	}
@@ -51,7 +50,7 @@ func NewHandler(store EventStore, invitations InvitationStore, slots SlotStore, 
 	if publicBaseURL == "" {
 		publicBaseURL = defaultPublicBaseURL
 	}
-	return &Handler{store: store, invitations: invitations, slots: slots, links: links, rsvps: rsvps, membership: membership, identity: identity, enricher: enricher, happenings: happenings, overlays: overlays, now: now, newID: newID, publicBaseURL: publicBaseURL}
+	return &Handler{store: store, invitations: invitations, slots: slots, links: links, rsvps: rsvps, membership: membership, identity: identity, enricher: enricher, happenings: happenings, now: now, newID: newID, publicBaseURL: publicBaseURL}
 }
 
 func randomID() string {
@@ -139,7 +138,7 @@ func (h *Handler) createEvent(w http.ResponseWriter, r *http.Request) {
 		Location:        body.Location,
 		DurationMinutes: body.DurationMinutes,
 	}
-	happeningID, err := CreateEvent(r.Context(), h.membership, h.happenings, h.overlays, h.now, userID, spaceID, spec)
+	happeningID, err := CreateEvent(r.Context(), h.membership, h.happenings, userID, spaceID, spec)
 	switch {
 	case errors.Is(err, ErrUnauthorized):
 		writeError(w, http.StatusUnauthorized, "unauthorized", "missing or invalid bearer token")

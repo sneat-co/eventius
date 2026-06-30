@@ -63,8 +63,7 @@ func newTestServerWithEnricher(t *testing.T, members map[string]bool, clk *fixed
 	ids := newSeqIDGen()
 	enricher := &spyEnricher{}
 	happenings := &fakeHappeningCreator{ids: newSeqIDGen()}
-	overlays := eventus.NewDalgoOverlayStore(db)
-	h := eventus.NewHandler(store, invitations, slots, links, rsvps, fakeMembership{members: members}, fakeIdentity{}, enricher, happenings, overlays, clk.now, ids, testPublicBaseURL)
+	h := eventus.NewHandler(store, invitations, slots, links, rsvps, fakeMembership{members: members}, fakeIdentity{}, enricher, happenings, clk.now, ids, testPublicBaseURL)
 	mux := http.NewServeMux()
 	h.Register(mux)
 	srv := httptest.NewServer(mux)
@@ -159,39 +158,24 @@ func decodeEvent(t *testing.T, resp *http.Response) map[string]any {
 	return m
 }
 
-// recordingOverlayStore records the last overlay Create so create-behaviour
-// tests can assert what was written.
-type recordingOverlayStore struct {
-	n      int
-	lastID string
-	last   eventus.EventOverlay
-}
-
-func (s *recordingOverlayStore) Create(_ context.Context, happeningID string, o eventus.EventOverlay) error {
-	s.n++
-	s.lastID = happeningID
-	s.last = o
-	return nil
-}
-
 // AC: host-creates-event
 //
 // A signed-in host who is a member of a space creates an event with a name,
 // date/time, location and (optional) duration. The backend creates the backing
-// Calendarius happening via the HappeningCreator port and writes the eventus
-// overlay keyed by the new happeningID; the response carries that id (the
-// frontend reads the event itself Firestore-direct).
-func TestCreateEvent_CreatesHappeningAndOverlay(t *testing.T) {
+// Calendarius happening via the HappeningCreator port (which marks it
+// HappeningKind "event"); the response carries the new happeningID (the
+// frontend reads the event itself Firestore-direct). There is no separate
+// overlay document — an eventus event IS a happening of kind "event".
+func TestCreateEvent_CreatesHappening(t *testing.T) {
 	const host, space = "hostA", "spaceA"
 	clk := &fixedClock{t: time.Date(2026, 6, 18, 12, 0, 0, 0, time.UTC)}
 	db := dalgo2memory.NewDB()
 	happenings := &fakeHappeningCreator{ids: func() string { return "hap-1" }}
-	overlays := &recordingOverlayStore{}
 	h := eventus.NewHandler(
 		eventus.NewDalgoStore(db), eventus.NewDalgoInvitationStore(db), eventus.NewDalgoSlotStore(db),
 		eventus.NewDalgoLinkStore(db), eventus.NewDalgoRsvpStore(db),
 		fakeMembership{members: map[string]bool{host + "@" + space: true}}, fakeIdentity{}, &spyEnricher{},
-		happenings, overlays, clk.now, newSeqIDGen(), testPublicBaseURL,
+		happenings, clk.now, newSeqIDGen(), testPublicBaseURL,
 	)
 	mux := http.NewServeMux()
 	h.Register(mux)
@@ -226,17 +210,6 @@ func TestCreateEvent_CreatesHappeningAndOverlay(t *testing.T) {
 	}
 	if spec.DurationMinutes != 90 {
 		t.Fatalf("happening spec duration %d != 90", spec.DurationMinutes)
-	}
-
-	// The eventus overlay was written keyed by the new happeningID.
-	if overlays.n != 1 || overlays.lastID != "hap-1" {
-		t.Fatalf("overlay not created for hap-1: %+v", overlays)
-	}
-	if overlays.last.SpaceID != space || overlays.last.CreatedBy != host {
-		t.Fatalf("overlay fields wrong: %+v", overlays.last)
-	}
-	if !overlays.last.CreatedAt.Equal(clk.now().UTC()) {
-		t.Fatalf("overlay createdAt %v != %v", overlays.last.CreatedAt, clk.now().UTC())
 	}
 }
 

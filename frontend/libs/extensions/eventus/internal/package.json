@@ -10,8 +10,7 @@
     "@angular/fire": "^20.0.0",
     "rxjs": "^7.0.0",
     "@sneat/api": "^0.11.0",
-    "@sneat/core": "^0.11.0",
-    "@sneat/extension-calendarius-contract": "^0.12.1",
+    "@sneat/extension-calendarius-contract": "^0.15.2",
     "@sneat/space-services": "^0.11.0",
     "@sneat/extension-eventus-contract": "^0.0.1",
     "vitest": "^4.0.9"

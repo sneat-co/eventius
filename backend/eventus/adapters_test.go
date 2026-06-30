@@ -47,7 +47,7 @@ func TestNewGraphEnricherTODO_RecordsNothingAndNeverErrors(t *testing.T) {
 func TestNewHandler_AppliesProductionDefaults(t *testing.T) {
 	h := NewHandler(nil, nil, nil, nil, nil,
 		NewMembershipTODO(), NewIdentityTODO(), NewGraphEnricherTODO(),
-		NewHappeningCreatorTODO(), nil,
+		NewHappeningCreatorTODO(),
 		nil, nil, "")
 	if h.now == nil {
 		t.Fatalf("nil now must default to the wall clock")
@@ -69,7 +69,7 @@ func TestNewHandler_KeepsSuppliedValues(t *testing.T) {
 	wantID := "fixed-id"
 	h := NewHandler(nil, nil, nil, nil, nil,
 		NewMembershipTODO(), NewIdentityTODO(), NewGraphEnricherTODO(),
-		NewHappeningCreatorTODO(), nil,
+		NewHappeningCreatorTODO(),
 		func() time.Time { return time.Unix(0, 0) },
 		func() string { return wantID },
 		base)
