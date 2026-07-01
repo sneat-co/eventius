@@ -3,6 +3,13 @@ rules_version = '2';
 // Local emulator rules ONLY. Production Firestore security is governed by the
 // shared sneat-eur3-1 project rules, not this file. Open access here keeps the
 // local Auth+Firestore emulator usable for development of eventius.app.
+//
+// Fable refactoring (2026-07-01, SEC-5): the `firestore` deploy binding was
+// REMOVED from firebase.json so that `firebase deploy` from this repo can no
+// longer push these open ("allow read, write: if true") rules to the SHARED
+// PRODUCTION project (.firebaserc default = sneat-eur3-1). This file is kept
+// for the local emulator only. Do NOT re-add a `firestore` block to
+// firebase.json here — production rules live in the sneat-firebase repo.
 service cloud.firestore {
   match /databases/{database}/documents {
     match /{document=**} {
