@@ -1,0 +1,37 @@
+/*
+ * Eventius landing design tokens.
+ *
+ * Event-y, celebratory palette: violet primary with a warm pink accent —
+ * distinct from other Sneat products (ReQuoter = teal, Sneat Work = indigo).
+ * Everything else maps onto these tokens via global.css, so this file is the
+ * single place to re-theme.
+ */
+:root {
+  /* Brand */
+  --brand-primary: #7c3aed;        /* violet — CTAs, accents */
+  --brand-primary-strong: #6d28d9; /* hover / shade */
+  --brand-accent: #ec4899;         /* festive pink accent */
+  --brand-ink: #1e1633;            /* primary text + footer */
+  --brand-muted: #625b78;          /* muted text */
+
+  /* Chrome */
+  --brand-bg: #faf8ff;            /* page background */
+  --brand-surface: #ffffff;       /* cards */
+  --brand-soft: #f4f0fe;          /* alt section */
+  --brand-hero-1: #efe7ff;        /* hero gradient top */
+  --brand-hero-2: #ffe1f0;        /* hero gradient bottom */
+  --brand-border: #ece7f8;
+  --brand-danger: #d64545;
+
+  /* Status pills */
+  --brand-live-bg: #ede4ff;
+  --brand-live-ink: #6d28d9;
+  --brand-soon-bg: #eef0f6;
+  --brand-soon-ink: #625b78;
+
+  /* Type & shape */
+  --brand-font-sans: "Poppins", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --brand-radius: 16px;
+  --brand-radius-pill: 999px;
+  --brand-shadow: 0 10px 26px rgba(30, 22, 51, 0.12);
+}

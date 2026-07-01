@@ -1,0 +1,70 @@
+---
+import BaseLayout from "../layouts/BaseLayout.astro";
+---
+
+<BaseLayout
+  title="Privacy — Eventius"
+  description="How Eventius handles your information: privacy-first, you own your event data."
+>
+  <section class="section">
+    <div class="container prose">
+      <p class="eyebrow">Privacy</p>
+      <h1>Your event, your data</h1>
+      <p>
+        Eventius exists so people can organise real-world events together. That
+        means we handle guest lists, RSVPs and plans — information you and your
+        guests trust us with. Here's how we treat it.
+      </p>
+
+      <h2>You own your data</h2>
+      <p>
+        Your events, guests and lists belong to you. You can review, export and
+        delete them at any time. We never sell your data or your guests'
+        contact details, and we don't rent them to advertisers.
+      </p>
+
+      <h2>Guests share only what they choose</h2>
+      <p>
+        Someone can RSVP with just a link — no account required. We collect the
+        minimum needed to run the event (such as a name and reply), and an
+        organiser can remove a guest's details on request.
+      </p>
+
+      <h2>Privacy-first by design</h2>
+      <p>
+        We collect what an event genuinely needs and no more. Where Eventius
+        connects to other Sneat modules — such as Contactus for people or
+        Calendarius for the date — those connections happen under your control,
+        and data stays within your workspace.
+      </p>
+
+      <h2>This is an early page</h2>
+      <p>
+        Eventius is in active development. This page will grow into a full
+        privacy policy as the product launches. Questions in the meantime? Reach
+        us via the
+        <a href="https://sneat.co" target="_blank" rel="noopener">Sneat platform</a>.
+      </p>
+
+      <p class="back"><a href="/">← Back to home</a></p>
+    </div>
+  </section>
+</BaseLayout>
+
+<style>
+  .prose {
+    max-width: 720px;
+  }
+  .prose h1 {
+    font-size: clamp(1.9rem, 5vw, 2.6rem);
+    margin-bottom: var(--space-3);
+  }
+  .prose h2 {
+    font-size: 1.25rem;
+    margin-top: var(--space-4);
+  }
+  .back {
+    margin-top: var(--space-4);
+    font-weight: 600;
+  }
+</style>
