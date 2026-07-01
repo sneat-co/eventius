@@ -61,9 +61,9 @@
   },
   "release": {
     "projects": [
-      "ext-eventus-contract",
-      "ext-eventus-internal",
-      "ext-eventus-shared"
+      "ext-eventius-contract",
+      "ext-eventius-internal",
+      "ext-eventius-shared"
     ],
     "projectsRelationship": "independent",
     "docker": {

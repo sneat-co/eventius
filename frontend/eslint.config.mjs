@@ -21,15 +21,15 @@ export default [
           allow: ['^.*/eslint(\\.base)?\\.config\\.[cm]?[jt]s$'],
           depConstraints: [
             {
-              sourceTag: 'scope:eventus',
-              onlyDependOnLibsWithTags: ['scope:eventus'],
+              sourceTag: 'scope:eventius',
+              onlyDependOnLibsWithTags: ['scope:eventius'],
             },
             {
               sourceTag: 'type:contract',
               onlyDependOnLibsWithTags: ['type:contract'],
             },
             {
-              // per-extension scope (scope:eventus) is deliberately NOT allowed:
+              // per-extension scope (scope:eventius) is deliberately NOT allowed:
               // -internal carries it, so allowing it would defeat the load-bearing
               // `type:shared MUST NOT depend on type:internal` rule. Shared reaches
               // its own contract via type:contract.
@@ -42,7 +42,7 @@ export default [
                 'type:contract',
                 'type:shared',
                 'type:internal',
-                'scope:eventus',
+                'scope:eventius',
               ],
             },
             {

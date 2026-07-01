@@ -1,0 +1,62 @@
+package eventius
+
+import (
+	"context"
+	"errors"
+	"time"
+)
+
+// RsvpStatus is the responder's answer. It mirrors the frozen contract enum
+// (typespec/api4eventius-rsvp.tsp).
+type RsvpStatus string
+
+const (
+	// RsvpYes — the responder is attending.
+	RsvpYes RsvpStatus = "yes"
+	// RsvpNo — the responder is not attending. Forces headcounts to zero.
+	RsvpNo RsvpStatus = "no"
+	// RsvpMaybe — the responder is undecided.
+	RsvpMaybe RsvpStatus = "maybe"
+)
+
+// Rsvp is a submitted RSVP. The JSON tags match the frozen TypeSpec wire
+// contract (typespec/api4eventius-rsvp.tsp). Submitting an RSVP is pure event
+// attendance: it NEVER adds the responder to the host's space — attend-not-join
+// is structural here because the eventius backend owns its own RSVP store and
+// never invokes any join-space path.
+type Rsvp struct {
+	ID           string `json:"id"`
+	InvitationID string `json:"invitationID,omitempty"`
+	// SelfIdentifiedName is the open-link responder's free-text name. It carries
+	// attribution for an open-link RSVP (which has no invitationID).
+	SelfIdentifiedName string `json:"selfIdentifiedName,omitempty"`
+	// SelfIdentifiedFamilyName is the optional open-link family name.
+	SelfIdentifiedFamilyName string     `json:"selfIdentifiedFamilyName,omitempty"`
+	Status                   RsvpStatus `json:"status"`
+	Adults                   int32      `json:"adults"`
+	Children                 int32      `json:"children"`
+	Dietary                  string     `json:"dietary,omitempty"`
+	Comment                  string     `json:"comment,omitempty"`
+	ViaAccount               bool       `json:"viaAccount"`
+	SubmittedAt              time.Time  `json:"submittedAt"`
+}
+
+// ErrRsvpNotFound is returned by a RsvpStore when no RSVP exists for an id.
+var ErrRsvpNotFound = errors.New("rsvp not found")
+
+// RsvpStore persists RSVPs under their event at
+// /spaces/{spaceID}/ext/eventius/events/{eventID}/rsvps/{rsvpID}.
+type RsvpStore interface {
+	// Create persists the RSVP under (spaceID, eventID), keyed by rsvp.ID. A
+	// per-invitee RSVP is keyed by its invitationID, so a re-submit overwrites the
+	// invitee's prior RSVP rather than duplicating it.
+	Create(ctx context.Context, spaceID, eventID string, rsvp Rsvp) error
+	// Get returns the RSVP identified by rsvpID for the event, or
+	// ErrRsvpNotFound if none exists.
+	Get(ctx context.Context, spaceID, eventID, rsvpID string) (Rsvp, error)
+	// Update replaces the RSVP identified by rsvp.ID for the event. Returns
+	// ErrRsvpNotFound if no such RSVP exists.
+	Update(ctx context.Context, spaceID, eventID string, rsvp Rsvp) error
+	// ListByEvent returns all RSVPs for the event (host view).
+	ListByEvent(ctx context.Context, spaceID, eventID string) ([]Rsvp, error)
+}

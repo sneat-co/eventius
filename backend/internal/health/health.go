@@ -1,4 +1,4 @@
-// Package health provides the eventus backend health-check handler.
+// Package health provides the eventius backend health-check handler.
 package health
 
 import (

@@ -1,9 +1,9 @@
-# eventus backend
+# eventius backend
 
-Go service for eventus. Module path: `github.com/sneat-co/eventus/backend`
+Go service for eventius. Module path: `github.com/sneat-co/eventius/backend`
 (the module is rooted here in `backend/`, not at the repo root).
 
-> **Status: scaffold.** Only a health endpoint is implemented. Eventus domain
+> **Status: scaffold.** Only a health endpoint is implemented. Eventius domain
 > endpoints are intentionally deferred.
 
 ## Requirements
@@ -13,7 +13,7 @@ Go service for eventus. Module path: `github.com/sneat-co/eventus/backend`
 ## Run
 
 ```bash
-go run ./cmd/eventusd         # listens on :8080 (override with EVENTUS_ADDR)
+go run ./cmd/eventiusd         # listens on :8080 (override with EVENTIUS_ADDR)
 curl localhost:8080/health    # -> 200 {"status":"ok"}
 ```
 
@@ -28,6 +28,6 @@ go test ./...
 
 ```
 backend/
-├── cmd/eventusd/       # main package — HTTP server entrypoint
+├── cmd/eventiusd/       # main package — HTTP server entrypoint
 └── internal/health/    # health-check handler + test
 ```

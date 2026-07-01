@@ -3,10 +3,10 @@
 // connect" class of bug (a dev/emulator bundle shipped to prod) before users do.
 //
 // Usage: node scripts/post-deploy-smoke.mjs [url]
-//   url defaults to https://eventus-app.web.app
+//   url defaults to https://eventius-app.web.app
 import { chromium } from '@playwright/test';
 
-const url = process.argv[2] || 'https://eventus-app.web.app';
+const url = process.argv[2] || 'https://eventius-app.web.app';
 
 const browser = await chromium.launch();
 const page = await browser.newPage();

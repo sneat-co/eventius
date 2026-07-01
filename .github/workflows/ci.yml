@@ -31,4 +31,4 @@ jobs:
     uses: sneat-co/cicd/.github/workflows/playwright-e2e.yml@main
     with:
       working-directory: frontend
-      e2e-project-directory: frontend/apps/eventus-app-e2e
+      e2e-project-directory: frontend/apps/eventius-app-e2e

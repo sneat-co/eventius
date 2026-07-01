@@ -1,14 +1,14 @@
-# eventus
+# eventius
 
-Eventus — a family-first event planner. A standalone full-stack product, part
+Eventius — a family-first event planner. A standalone full-stack product, part
 of [Sneat](https://sneat.app), following the Listus / Docus / DebtUs `-us`
 naming convention.
 
 **License:** [AGPL-3.0](LICENSE)
 
-## What is Eventus
+## What is Eventius
 
-Eventus is a Tier 2 Sneat niche app (`eventus.app`): a relationship-graph-aware
+Eventius is a Tier 2 Sneat niche app (`eventius.app`): a relationship-graph-aware
 event coordinator. A host creates an event (e.g. a child's birthday party),
 invites families and individuals from Sneat Contacts, and collects RSVPs via a
 hybrid path — a shareable link or QR code for anyone, and a richer, graph-linked
@@ -19,7 +19,7 @@ source of truth for Contacts, the graph, calendars, and auth.
 > **Status: scaffold.** This repo is a clean starter generated from the
 > [listus](https://github.com/sneat-co/listus) structure. The frontend boots a
 > minimal placeholder app and the backend serves only a health endpoint — no
-> Eventus domain logic is implemented yet.
+> Eventius domain logic is implemented yet.
 
 ## Repository layout
 
@@ -28,32 +28,32 @@ This repo hosts two independent toolchains in subdirectories — neither
 
 | Directory | Stack | Description |
 |-----------|-------|-------------|
-| [`frontend/`](frontend) | Nx · Angular 21 · Ionic 8 · pnpm | The `eventus-app` standalone app and the `@sneat/extension-eventus` library |
+| [`frontend/`](frontend) | Nx · Angular 21 · Ionic 8 · pnpm | The `eventius-app` standalone app and the `@sneat/extension-eventius` library |
 | [`backend/`](backend) | Go 1.26 | Backend service (scaffold — health endpoint only for now) |
 
 ## Packages
 
-- **`@sneat/extension-eventus`** — the eventus Angular extension library
-  (`frontend/libs/ext-eventus`), intended to be consumed both by `eventus-app`
+- **`@sneat/extension-eventius`** — the eventius Angular extension library
+  (`frontend/libs/ext-eventius`), intended to be consumed both by `eventius-app`
   and by `sneat-apps`.
 
 ## Running locally
 
-### Frontend (`eventus-app`)
+### Frontend (`eventius-app`)
 
 ```bash
 cd frontend
 pnpm install
-pnpm exec nx serve eventus-app        # standalone app (Vite dev server)
+pnpm exec nx serve eventius-app        # standalone app (Vite dev server)
 pnpm exec nx run-many -t lint test build
-pnpm exec nx e2e eventus-app-e2e      # Playwright smoke
+pnpm exec nx e2e eventius-app-e2e      # Playwright smoke
 ```
 
 ### Backend (scaffold)
 
 ```bash
 cd backend
-go run ./cmd/eventusd                 # :8080  (override with EVENTUS_ADDR), GET /health -> 200
+go run ./cmd/eventiusd                 # :8080  (override with EVENTIUS_ADDR), GET /health -> 200
 go test ./...
 ```
 
@@ -62,10 +62,10 @@ See [`frontend/README.md`](frontend/README.md) and
 
 ## Firebase
 
-Like listus, eventus is part of the shared Sneat ecosystem and is configured
+Like listus, eventius is part of the shared Sneat ecosystem and is configured
 against the shared Firebase project `sneat-eur3-1`, deploying to the Firebase
-Hosting site `eventus-app`. (The `eventus-app` Hosting site and any
-Eventus-specific Firebase wiring still need to be provisioned; the project id is
+Hosting site `eventius-app`. (The `eventius-app` Hosting site and any
+Eventius-specific Firebase wiring still need to be provisioned; the project id is
 the shared Sneat project, not a placeholder.)
 
 ## Standards

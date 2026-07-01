@@ -3,12 +3,12 @@ import "@typespec/http";
 using Http;
 
 /**
- * Models and scalars shared across Eventus API modules.
+ * Models and scalars shared across Eventius API modules.
  *
- * These live in the root `Eventus` namespace so any sub-namespace
- * (e.g. `Eventus.Api4Eventus`) can reference them by simple name.
+ * These live in the root `Eventius` namespace so any sub-namespace
+ * (e.g. `Eventius.Api4Eventius`) can reference them by simple name.
  */
-namespace Eventus;
+namespace Eventius;
 
 /** A `spaceus` space identifier (e.g. the host space or a `family` space). */
 scalar SpaceID extends string;
@@ -16,7 +16,7 @@ scalar SpaceID extends string;
 /** A `contactus` contact identifier within a space. */
 scalar ContactID extends string;
 
-/** An Eventus event identifier, unique within its host space. */
+/** An Eventius event identifier, unique within its host space. */
 scalar EventID extends string;
 
 /**

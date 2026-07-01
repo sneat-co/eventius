@@ -1,4 +1,4 @@
-module github.com/sneat-co/eventus/backend
+module github.com/sneat-co/eventius/backend
 
 go 1.26
 

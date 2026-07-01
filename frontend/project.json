@@ -1,5 +1,5 @@
 {
-  "name": "@sneat/eventus-frontend",
+  "name": "@sneat/eventius-frontend",
   "$schema": "node_modules/nx/schemas/project-schema.json",
   "targets": {
     "local-registry": {

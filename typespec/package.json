@@ -1,8 +1,8 @@
 {
-  "name": "eventus-typespec",
+  "name": "eventius-typespec",
   "private": true,
   "version": "0.0.0",
-  "description": "TypeSpec definitions of the Eventus HTTP/JSON API — the frozen wire contract that the eventus backend (Go) and frontend (Angular/Ionic) implement against. No emitters are configured; the .tsp files are the source of truth for the wire shape only.",
+  "description": "TypeSpec definitions of the Eventius HTTP/JSON API — the frozen wire contract that the eventius backend (Go) and frontend (Angular/Ionic) implement against. No emitters are configured; the .tsp files are the source of truth for the wire shape only.",
   "scripts": {
     "build": "tsp compile ."
   },

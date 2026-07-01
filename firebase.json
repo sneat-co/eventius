@@ -1,7 +1,7 @@
 {
   "hosting": {
-    "site": "eventus-app",
-    "public": "frontend/dist/apps/eventus-app/browser",
+    "site": "eventius-app",
+    "public": "frontend/dist/apps/eventius-app/browser",
     "ignore": ["firebase.json", "**/.*", "**/node_modules/**"],
     "rewrites": [
       {

@@ -15,14 +15,14 @@
     "skipDefaultLibCheck": true,
     "baseUrl": ".",
     "paths": {
-      "@sneat/extension-eventus-contract": [
-        "./libs/extensions/eventus/contract/src/index.ts"
+      "@sneat/extension-eventius-contract": [
+        "./libs/extensions/eventius/contract/src/index.ts"
       ],
-      "@sneat/extension-eventus-internal": [
-        "./libs/extensions/eventus/internal/src/index.ts"
+      "@sneat/extension-eventius-internal": [
+        "./libs/extensions/eventius/internal/src/index.ts"
       ],
-      "@sneat/extension-eventus-shared": [
-        "./libs/extensions/eventus/shared/src/index.ts"
+      "@sneat/extension-eventius-shared": [
+        "./libs/extensions/eventius/shared/src/index.ts"
       ]
     }
   },
