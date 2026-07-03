@@ -69,6 +69,14 @@ func TestSubmitRsvp_AccountEnrichesGraphAnonymousDoesNot(t *testing.T) {
 		t.Fatalf("attendance edge has wrong args: got %#v, want {hostSpaceID:%q eventID:%q responderUserID:%q}",
 			got, space, eventID, guest)
 	}
+	// The RSVP answer + open-link self-identified display name must reach the
+	// enricher so the host can be alerted with them.
+	if string(got.answer) != "yes" {
+		t.Fatalf("attendance edge carried wrong answer: got %q, want %q", got.answer, "yes")
+	}
+	if got.guestDisplayName != "Jordan Rivera" {
+		t.Fatalf("attendance edge carried wrong guest display name: got %q, want %q", got.guestDisplayName, "Jordan Rivera")
+	}
 
 	// attend-not-join: neither path mutated the space membership set.
 	if !sameMembers(before, members) {

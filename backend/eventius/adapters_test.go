@@ -37,7 +37,7 @@ func TestNewIdentityTODO_IsAlwaysUnauthenticated(t *testing.T) {
 
 func TestNewGraphEnricherTODO_RecordsNothingAndNeverErrors(t *testing.T) {
 	e := NewGraphEnricherTODO()
-	if err := e.RecordAttendance(context.Background(), "host-space", "event-1", "responder-1"); err != nil {
+	if err := e.RecordAttendance(context.Background(), RecordAttendanceRequest{HostSpaceID: "host-space", EventID: "event-1", ResponderUserID: "responder-1"}); err != nil {
 		t.Fatalf("placeholder enricher must be a no-op, got %v", err)
 	}
 }

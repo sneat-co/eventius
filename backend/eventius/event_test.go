@@ -78,13 +78,15 @@ type spyEnricher struct {
 }
 
 type attendanceCall struct {
-	hostSpaceID     string
-	eventID         string
-	responderUserID string
+	hostSpaceID      string
+	eventID          string
+	responderUserID  string
+	answer           eventius.RsvpStatus
+	guestDisplayName string
 }
 
-func (s *spyEnricher) RecordAttendance(_ context.Context, hostSpaceID, eventID, responderUserID string) error {
-	s.calls = append(s.calls, attendanceCall{hostSpaceID, eventID, responderUserID})
+func (s *spyEnricher) RecordAttendance(_ context.Context, req eventius.RecordAttendanceRequest) error {
+	s.calls = append(s.calls, attendanceCall{req.HostSpaceID, req.EventID, req.ResponderUserID, req.Answer, req.GuestDisplayName})
 	return nil
 }
 
