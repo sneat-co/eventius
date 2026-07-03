@@ -38,8 +38,8 @@ func main() {
 		eventius.NewIdentityTODO(),
 		eventius.NewGraphEnricherTODO(),
 		eventius.NewHappeningCreatorTODO(),
-		nil,                                  // default wall clock
-		nil,                                  // default random id generator
+		nil,                                   // default wall clock
+		nil,                                   // default random id generator
 		os.Getenv("EVENTIUS_PUBLIC_BASE_URL"), // empty => default https://eventius.sneat.app
 	)
 	events.Register(mux)
