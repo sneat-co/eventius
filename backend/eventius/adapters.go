@@ -51,7 +51,7 @@ func NewIdentityTODO() UserIdentity { return unauthenticatedIdentity{} }
 // remaining work.
 type noopGraphEnricher struct{}
 
-func (noopGraphEnricher) RecordAttendance(_ context.Context, _, _, _ string) error {
+func (noopGraphEnricher) RecordAttendance(_ context.Context, _ RecordAttendanceRequest) error {
 	return nil
 }
 

@@ -115,7 +115,14 @@ func (h *Handler) submitRsvp(w http.ResponseWriter, r *http.Request) {
 	// enrichment failure is logged and ignored rather than failing the RSVP.
 	// This adds a graph edge only; it NEVER grants space membership.
 	if viaAccount {
-		if err := h.enricher.RecordAttendance(r.Context(), link.SpaceID, link.EventID, responderUserID); err != nil {
+		req := RecordAttendanceRequest{
+			HostSpaceID:      link.SpaceID,
+			EventID:          link.EventID,
+			ResponderUserID:  responderUserID,
+			Answer:           rsvp.Status,
+			GuestDisplayName: rsvpDisplayName(rsvp),
+		}
+		if err := h.enricher.RecordAttendance(r.Context(), req); err != nil {
 			log.Printf("eventius: failed to record attendance edge for event %q responder %q: %v", link.EventID, responderUserID, err)
 		}
 	}
@@ -216,6 +223,14 @@ func decodeRsvpBody(w http.ResponseWriter, r *http.Request) (submitRsvpRequest, 
 		return submitRsvpRequest{}, false
 	}
 	return body, true
+}
+
+// rsvpDisplayName builds the responder's display name from the RSVP's
+// self-identified fields (open-link path). It returns "" for an invitee-link
+// RSVP, whose name is not carried on the RSVP (it lives in the host's
+// spaceus/contactus, keyed by the invitation) and must be resolved host-side.
+func rsvpDisplayName(rsvp Rsvp) string {
+	return strings.TrimSpace(rsvp.SelfIdentifiedName + " " + rsvp.SelfIdentifiedFamilyName)
 }
 
 // headcount applies the no→zero rule: a non-attendance never contributes a
