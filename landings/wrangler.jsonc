@@ -1,12 +1,26 @@
 {
   "$schema": "node_modules/wrangler/config-schema.json",
   // Worker name is the product id (eventius) so it is identifiable in the
-  // Cloudflare dashboard and matches the eventius.app domain.
+  // Cloudflare dashboard and matches the eventius.app domain. KEEP THIS NAME:
+  // the eventius.app Custom Domain is already attached to the "eventius" worker,
+  // so renaming would require re-doing DNS.
   "name": "eventius",
   "compatibility_date": "2026-06-23",
   "workers_dev": true,
+  // Edge router: reserved public paths -> landing; everything else -> the
+  // root-mounted Angular SPA (index.app.html). run_worker_first makes the Worker
+  // authoritative for the split (see worker.js). Mirrors rsvp.express.
+  //
+  // One worker serves the whole eventius.app/* zone: a Workers-static-assets
+  // worker cannot be routed on a path (Cloudflare rejects `eventius.app/app/*`)
+  // and `/*` would collide on the apex, so the split lives in worker.js instead
+  // of a second worker.
+  "main": "worker.js",
   "assets": {
-    "directory": "./dist"
+    "directory": "./dist",
+    "binding": "ASSETS",
+    "run_worker_first": true,
+    "not_found_handling": "none"
   },
   // APEX-ONLY. eventius.app is the single canonical host, attached to this
   // worker as a Cloudflare **Custom Domain** (Cloudflare manages the proxied

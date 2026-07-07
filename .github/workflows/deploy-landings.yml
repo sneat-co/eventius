@@ -1,18 +1,69 @@
-name: Deploy landing (Cloudflare)
+name: Deploy landing + app (Cloudflare)
 
-# Landing deploys via the shared reusable cf-deploy workflow so every Sneat
-# landing deploys the same way. Manual (workflow_dispatch) until the org-level
-# CLOUDFLARE_API_TOKEN + CLOUDFLARE_ACCOUNT_ID secrets exist; then switch to:
-#   on: { push: { branches: [main], paths: [landings/**] } }
+# Manual deploy of the single eventius.app origin to Cloudflare (Workers static
+# assets + a worker "eventius" that splits landing vs the root-mounted Angular
+# app). `landings/pnpm build` builds BOTH the Astro landing and the Angular app
+# (eventius-app), then assembles them into one dist/ (see
+# landings/scripts/assemble-app.mjs and worker.js). So this job installs deps for
+# BOTH the frontend/ Nx workspace and landings/.
+#
+# One worker for the whole zone: a Workers-static-assets worker cannot be routed
+# on a URL with a path component (Cloudflare rejects `eventius.app/app/*`) and
+# `/*` collides with the landing on the apex, so the landing worker serves the
+# whole `eventius.app/*` zone and routes to the app internally (worker.js).
+#
+# Manual (workflow_dispatch) on purpose: it requires the CLOUDFLARE_* repo
+# secrets/vars. Once stable, switch the trigger to `push: branches: [main]` (with
+# `paths: [landings/**, frontend/apps/eventius-app/**, frontend/libs/**]`) for
+# auto-deploy.
+#
+# Standalone (not the shared cf-deploy.yml): that reusable workflow builds with a
+# single `nx build`, but landings is an Astro project whose `pnpm build`
+# orchestrates the app build + assembly.
+#
+# NOTE: the worker's route (eventius.app custom domain) is declared in
+# landings/wrangler.jsonc. The CLOUDFLARE_API_TOKEN must include Workers Scripts
+# + Workers Routes edit (and Zone:DNS:Edit to attach the custom domain, which is
+# already attached).
+
 on:
   workflow_dispatch:
 
 jobs:
   deploy:
-    uses: sneat-co/cicd/.github/workflows/cf-deploy.yml@main
-    with:
-      working-directory: landings
-      build-command: pnpm build
-      cloudflare-account-id: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
-    secrets:
-      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+
+      - name: Setup pnpm + Node (frontend — for the Angular app build)
+        uses: sneat-co/cicd/actions/setup-pnpm-node@main
+        with:
+          working-directory: frontend
+
+      - name: Setup pnpm + Node (landings)
+        uses: sneat-co/cicd/actions/setup-pnpm-node@main
+        with:
+          working-directory: landings
+
+      - name: Build combined distribution (landing + root-mounted app)
+        working-directory: landings
+        run: pnpm build
+
+      - name: Deploy to Cloudflare
+        uses: cloudflare/wrangler-action@v3
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          # Account id lives in a repo/org variable (not a secret). Passing it
+          # explicitly avoids wrangler's /memberships auto-detect, which a scoped
+          # API token can't do.
+          accountId: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+          workingDirectory: landings
+          command: deploy --config wrangler.jsonc
+
+      - name: Post-deploy smoke (eventius.app)
+        working-directory: landings
+        run: node scripts/post-deploy-smoke.mjs https://eventius.app
