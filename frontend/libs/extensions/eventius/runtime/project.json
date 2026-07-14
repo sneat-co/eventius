@@ -1,7 +1,7 @@
 {
-  "name": "ext-eventius-shared",
+  "name": "ext-eventius-runtime",
   "$schema": "../../../../node_modules/nx/schemas/project-schema.json",
-  "sourceRoot": "libs/extensions/eventius/shared/src",
+  "sourceRoot": "libs/extensions/eventius/runtime/src",
   "prefix": "lib",
   "projectType": "library",
   "release": {
@@ -14,8 +14,8 @@
     }
   },
   "tags": [
-    "type:shared",
-    "scope:eventius"
+    "layer:runtime",
+    "domain:eventius"
   ],
   "targets": {
     "build": {
@@ -24,12 +24,12 @@
         "{workspaceRoot}/dist/{projectRoot}"
       ],
       "options": {
-        "project": "libs/extensions/eventius/shared/ng-package.json",
-        "tsConfig": "libs/extensions/eventius/shared/tsconfig.lib.json"
+        "project": "libs/extensions/eventius/runtime/ng-package.json",
+        "tsConfig": "libs/extensions/eventius/runtime/tsconfig.lib.json"
       },
       "configurations": {
         "production": {
-          "tsConfig": "libs/extensions/eventius/shared/tsconfig.lib.prod.json"
+          "tsConfig": "libs/extensions/eventius/runtime/tsconfig.lib.prod.json"
         },
         "development": {}
       },
@@ -44,7 +44,7 @@
       "executor": "@nx/angular:unit-test",
       "options": {
         "watch": false,
-        "runnerConfig": "libs/extensions/eventius/shared/vitest.config.ts"
+        "runnerConfig": "libs/extensions/eventius/runtime/vitest.config.ts"
       }
     },
     "lint": {

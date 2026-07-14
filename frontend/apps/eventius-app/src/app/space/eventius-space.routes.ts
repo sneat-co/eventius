@@ -23,7 +23,7 @@ export const eventiusSpaceRoutes: Route[] = [
         path: '',
         outlet: 'menu',
         loadComponent: () =>
-          import('@sneat/extension-eventius-shared').then(
+          import('@sneat/extension-eventius-ui').then(
             (m) => m.EventiusSpaceMenuComponent,
           ),
       },
@@ -39,7 +39,7 @@ export const eventiusSpaceRoutes: Route[] = [
         // paths.
         path: '',
         loadChildren: () =>
-          import('@sneat/extension-eventius-shared').then(
+          import('@sneat/extension-eventius-ui').then(
             (m) => m.eventiusRoutes,
           ),
       },

@@ -16,12 +16,12 @@ import { of } from 'rxjs';
 // wiring and assert a page actually receives the space context — a missing router
 // feature is what made the page fail to open.
 //
-// @sneat/extension-eventius-shared is imported via dynamic import() only:
+// @sneat/extension-eventius-ui is imported via dynamic import() only:
 // eventius-app references it solely as a lazy route, and nx forbids mixing static
 // + lazy imports of one lib.
 describe('eventius pages receive the space context from the host route', () => {
   beforeEach(async () => {
-    const { eventiusRoutes } = await import('@sneat/extension-eventius-shared');
+    const { eventiusRoutes } = await import('@sneat/extension-eventius-ui');
     const { EVENTIUS_EVENT_SERVICE } = await import(
       '@sneat/extension-eventius-contract'
     );

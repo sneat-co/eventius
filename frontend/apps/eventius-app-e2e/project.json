@@ -10,6 +10,6 @@
   "targets": {},
   "tags": [
     "type:e2e",
-    "scope:eventius"
+    "domain:eventius"
   ]
 }

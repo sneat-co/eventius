@@ -6,7 +6,7 @@
   "sourceRoot": "apps/eventius-app/src",
   "tags": [
     "type:app",
-    "scope:eventius"
+    "domain:eventius"
   ],
   "targets": {
     "build": {

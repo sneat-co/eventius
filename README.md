@@ -28,14 +28,13 @@ This repo hosts two independent toolchains in subdirectories — neither
 
 | Directory | Stack | Description |
 |-----------|-------|-------------|
-| [`frontend/`](frontend) | Nx · Angular 21 · Ionic 8 · pnpm | The `eventius-app` standalone app and the `@sneat/extension-eventius` library |
+| [`frontend/`](frontend) | Nx · Angular 21 · Ionic 8 · pnpm | The `eventius-app` plus private Eventius runtime and UI libraries |
 | [`backend/`](backend) | Go 1.26 | Backend service (scaffold — health endpoint only for now) |
 
 ## Packages
 
-- **`@sneat/extension-eventius`** — the eventius Angular extension library
-  (`frontend/libs/ext-eventius`), intended to be consumed both by `eventius-app`
-  and by `sneat-apps`.
+- **[`@sneat/extension-eventius-contract`](https://www.npmjs.com/package/@sneat/extension-eventius-contract)** — public, versioned DTOs, API tokens, and service interfaces, maintained in [`sneat-co/ext-eventius`](https://github.com/sneat-co/ext-eventius).
+- **`@sneat/extension-eventius`** and **`@sneat/extension-eventius-ui`** — private runtime and UI implementation libraries used only by this repository.
 
 ## Running locally
 

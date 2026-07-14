@@ -35,6 +35,7 @@
     "@sneat/extension-contactus-contract": "0.12.1",
     "@sneat/extension-contactus-internal": "0.12.2",
     "@sneat/extension-contactus-shared": "0.12.2",
+    "@sneat/extension-eventius-contract": "^0.0.1",
     "@sneat/grid": "0.22.0",
     "@sneat/logging": "0.22.0",
     "@sneat/mod-assetus-core": "0.11.0",

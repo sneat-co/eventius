@@ -61,9 +61,8 @@
   },
   "release": {
     "projects": [
-      "ext-eventius-contract",
-      "ext-eventius-internal",
-      "ext-eventius-shared"
+      "ext-eventius-runtime",
+      "ext-eventius-ui"
     ],
     "projectsRelationship": "independent",
     "docker": {

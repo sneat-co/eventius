@@ -16,10 +16,9 @@ import {
   RsvpService,
 } from './services';
 
-// Registers the concrete eventius services and binds each to its contract token
-// so consumers (pages/space-menu) depend only on the I*Service contracts. Wired
-// in at app bootstrap; consumers do not import this factory directly.
-export function provideEventiusInternal(): Provider[] {
+// Registers concrete Eventius services against their public contract tokens.
+// The application composition root wires this private runtime at bootstrap.
+export function provideEventius(): Provider[] {
   return [
     EventService,
     { provide: EVENT_SERVICE, useExisting: EventService },

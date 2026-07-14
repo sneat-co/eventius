@@ -21,7 +21,7 @@ export const appRoutes: Route[] = [
     // account. (AC: rsvp-does-not-join-space). Keep it un-gated and top-level.
     path: 'r/:token',
     loadComponent: () =>
-      import('@sneat/extension-eventius-shared').then(
+      import('@sneat/extension-eventius-ui').then(
         (m) => m.RsvpPageComponent,
       ),
     data: { title: 'RSVP' },
