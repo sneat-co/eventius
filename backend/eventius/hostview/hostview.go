@@ -1,5 +1,17 @@
-// Package hostview provides channel-agnostic render models for the EventiusBot.
-// All builders are pure functions (no I/O) over eventius domain objects.
+// Package hostview provides channel-agnostic render models for the EventiusBot
+// (Stage 1 engine surface, owner directive 2026-07-16). All builders are pure
+// functions (no I/O) over eventius domain objects with deterministic ordering;
+// the bot (Stage 2, sneat-bots) maps them to platform messages. No bots-fw or
+// sneat-go imports — mirrors GameBoard's chatdelivery package.
+//
+// RSVP-request affordance (deliberate non-addition): the bot's "send out RSVP
+// requests" flow COMPOSES two existing calls — the link-issuance endpoints
+// (POST .../invitations/{invitationID}/link for a per-invitee link, or
+// POST .../events/{eventID}/open-link for the shared link) followed by
+// BuildRsvpRequestMessage(event, linkURL). No IssueAndBuildRequest convenience
+// wrapper is added here: it would need a context plus store access, pulling
+// I/O into a render-model package whose whole contract is purity. The two-call
+// composition in the Stage 2 bot layer is the intended seam.
 package hostview
 
 import (
