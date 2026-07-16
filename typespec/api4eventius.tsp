@@ -80,6 +80,14 @@ model Event {
    * shower / reunion. Personalizes the invite/page; no response semantics.
    */
   label?: string;
+
+  /**
+   * Optional attendance minimum (post-MVP addition, owner directive 2026-07-16).
+   * Counted against CONFIRMED attendance = sum(adults+children) over
+   * `status: yes` RSVPs. Must be >= 0; `0`/absent means no minimum. Drives the
+   * attention engine (`below-minimum` / `minimum-not-met-approaching`).
+   */
+  minParticipants?: int32;
 }
 
 /** POST body to create an event. */
@@ -111,6 +119,12 @@ model CreateEventRequest {
 
   /** Optional free-text celebration label (e.g. `birthday`). */
   label?: string;
+
+  /**
+   * Optional attendance minimum. Must be >= 0 (negative is rejected with 400);
+   * `0`/absent means no minimum. See `Event.minParticipants`.
+   */
+  minParticipants?: int32;
 }
 
 /**
@@ -123,6 +137,12 @@ model UpdateEventRequest {
   start?: utcDateTime;
   location?: string;
   description?: string;
+
+  /**
+   * Optional attendance minimum. Must be >= 0 (negative is rejected with 400);
+   * `0` clears the minimum. See `Event.minParticipants`.
+   */
+  minParticipants?: int32;
 }
 
 // ---------------------------------------------------------------------------
