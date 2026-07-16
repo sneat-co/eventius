@@ -1,6 +1,7 @@
 package eventius
 
 import (
+	"context"
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
@@ -85,7 +86,8 @@ func (h *Handler) submitRsvp(w http.ResponseWriter, r *http.Request) {
 
 	// RSVP keying (plan-time decision (c)):
 	//   - invitee link: key by the invitation, so one current RSVP exists per
-	//     invitation and a re-submit replaces it.
+	//     invitation and a re-submit overwrites the invitee's prior RSVP rather
+	//     than duplicating it.
 	//   - open link: key by (linkToken, normalized(selfIdentifiedName +
 	//     selfIdentifiedFamilyName)) so the SAME self-identified person re-POSTing
 	//     via the SAME open link updates their record rather than duplicating,
@@ -97,6 +99,9 @@ func (h *Handler) submitRsvp(w http.ResponseWriter, r *http.Request) {
 		rsvpID = link.InvitationID
 		invitationID = link.InvitationID
 	}
+
+	// Load prevRsvps before write for attention recomputation.
+	prevRsvps, _ := h.rsvps.ListByEvent(r.Context(), link.SpaceID, link.EventID)
 
 	rsvp := Rsvp{
 		ID:                       rsvpID,
@@ -115,6 +120,10 @@ func (h *Handler) submitRsvp(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusInternalServerError, "internal", "failed to persist rsvp")
 		return
 	}
+
+	// Recompute attention best-effort (never fails the RSVP).
+	newRsvps := append(filterRsvp(prevRsvps, rsvpID), rsvp)
+	h.recomputeAttention(r.Context(), link.SpaceID, link.EventID, e, prevRsvps, newRsvps)
 
 	// Account path only: enrich the relationship graph with a host↔responder
 	// event-attendance edge. The anonymous path (no bearer identity) never does
@@ -204,6 +213,10 @@ func (h *Handler) updateRsvp(w http.ResponseWriter, r *http.Request) {
 		ViaAccount:               viaAccount,
 		SubmittedAt:              h.now().UTC(),
 	}
+
+	// Load prevRsvps (contains old version) before write for attention recomputation.
+	prevRsvps, _ := h.rsvps.ListByEvent(r.Context(), link.SpaceID, link.EventID)
+
 	if err := h.rsvps.Update(r.Context(), link.SpaceID, link.EventID, updated); err != nil {
 		if errors.Is(err, ErrRsvpNotFound) {
 			writeError(w, http.StatusNotFound, "not_found", "rsvp not found")
@@ -212,7 +225,68 @@ func (h *Handler) updateRsvp(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusInternalServerError, "internal", "failed to update rsvp")
 		return
 	}
+
+	// Build newRsvps by replacing old with updated.
+	newRsvps := append(filterRsvp(prevRsvps, rsvpID), updated)
+	h.recomputeAttention(r.Context(), link.SpaceID, link.EventID, e, prevRsvps, newRsvps)
+
 	writeJSON(w, http.StatusOK, updated)
+}
+
+// recomputeAttention evaluates attention transitions and applies actions
+// best-effort (never fails the RSVP call). All errors are logged and swallowed.
+func (h *Handler) recomputeAttention(ctx context.Context, spaceID, eventID string, event Event, prevRsvps, newRsvps []Rsvp) {
+	// Use recover to ensure we never panic-out of the RSVP handler.
+	defer func() {
+		if r := recover(); r != nil {
+			log.Printf("eventius: attention recomputation panicked for event %q: %v", eventID, r)
+		}
+	}()
+
+	prevRollup := ComputeRollup(prevRsvps, event.MinParticipants)
+	newRollup := ComputeRollup(newRsvps, event.MinParticipants)
+	actions := EvaluateAttention(event, newRollup, prevRollup, h.now())
+
+	for _, action := range actions {
+		if action.Resolve {
+			if err := h.attention.ResolveAttention(ctx, spaceID, eventID, action.Kind, h.now()); err != nil {
+				log.Printf("eventius: failed to resolve attention for event %q kind %q: %v", eventID, action.Kind, err)
+			}
+		} else {
+			item := AttentionItem{
+				ID:      attentionID(spaceID, eventID, string(action.Kind)),
+				SpaceID: spaceID,
+				EventID: eventID,
+				Kind:    action.Kind,
+				Detail:  action.Detail,
+				At:      h.now(),
+			}
+			if err := h.attention.CreateAttention(ctx, item); err != nil {
+				log.Printf("eventius: failed to create attention item for event %q: %v", eventID, err)
+			}
+			if err := h.attentionEmitter.Emit(ctx, item); err != nil {
+				log.Printf("eventius: attention emitter failed for event %q: %v", eventID, err)
+			}
+		}
+	}
+}
+
+// attentionID produces a deterministic id for an attention item, keyed by
+// (spaceID, eventID, kind) so create-and-resolve pairs match.
+func attentionID(spaceID, eventID, kind string) string {
+	sum := sha256.Sum256([]byte("attention|" + spaceID + "|" + eventID + "|" + kind))
+	return "att-" + hex.EncodeToString(sum[:12])
+}
+
+// filterRsvp returns a copy of rsvps excluding any entry with the given id.
+func filterRsvp(rsvps []Rsvp, excludeID string) []Rsvp {
+	result := make([]Rsvp, 0, len(rsvps))
+	for _, r := range rsvps {
+		if r.ID != excludeID {
+			result = append(result, r)
+		}
+	}
+	return result
 }
 
 // decodeRsvpBody decodes and validates the shared SubmitRsvpRequest body. On any
