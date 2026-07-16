@@ -3,8 +3,13 @@
 Go service for eventius. Module path: `github.com/sneat-co/eventius/backend`
 (the module is rooted here in `backend/`, not at the repo root).
 
-> **Status: scaffold.** Only a health endpoint is implemented. Eventius domain
-> endpoints are intentionally deferred.
+> **Status: engine implemented.** The eventius-mvp engine is live in this
+> module: event CRUD, invitations (reference-only), per-invitee + open links,
+> token-resolved RSVP (anonymous + account paths, attend-not-join), bring-along
+> slots, host response views — 17 routes at full TypeSpec parity, RSVP status
+> on the shared `participation.Coarse` vocabulary, occasion `vertical`/`label`
+> routing with a verticals registry (personal-events = anonymous). Host-side
+> adapters (GraphEnricher, HappeningCreator…) live in the composition root.
 
 ## Requirements
 
