@@ -112,7 +112,7 @@ func (h *BookingHandler) createBooking(w http.ResponseWriter, r *http.Request) {
 	if body.WalkInName != "" {
 		req.WalkInCustomer = &ContactSpec{Name: body.WalkInName, Email: body.WalkInEmail}
 	}
-	b, err := CreateBooking(r.Context(), req, h.newID, h.now, h.locks, h.bookings, h.contacts, nil)
+	b, err := CreateBooking(r.Context(), req, h.newID, h.now, h.locks, h.bookings, h.contacts, nil, nil)
 	if errors.Is(err, ErrCapacityExceeded) {
 		writeError(w, http.StatusConflict, "capacity_exceeded", "slot is fully booked")
 		return
@@ -152,7 +152,7 @@ func (h *BookingHandler) cancelBooking(w http.ResponseWriter, r *http.Request) {
 	if !h.requireBookingMember(w, r, spaceID) {
 		return
 	}
-	b, err := CancelBooking(r.Context(), spaceID, bookingID, h.now, h.locks, h.bookings, nil)
+	b, err := CancelBooking(r.Context(), spaceID, bookingID, h.now, h.locks, h.bookings, nil, nil)
 	if errors.Is(err, ErrBookingNotFound) {
 		writeError(w, http.StatusNotFound, "not_found", "booking not found")
 		return

@@ -92,7 +92,7 @@ func TestCreateBooking_MissingCustomer(t *testing.T) {
 
 	req := makeBookingReq("space1", "assetErr1", "sched1", "")
 	req.WalkInCustomer = nil
-	if _, err := CreateBooking(context.Background(), req, seqIDGen, fixedClock, locks, store, contacts, nil); err == nil {
+	if _, err := CreateBooking(context.Background(), req, seqIDGen, fixedClock, locks, store, contacts, nil, nil); err == nil {
 		t.Fatal("expected error for missing customer, got nil")
 	}
 	// No lock must have been taken.
@@ -108,7 +108,7 @@ func TestCreateBooking_WalkInContactError(t *testing.T) {
 
 	req := makeBookingReq("space1", "assetErr2", "sched1", "")
 	req.WalkInCustomer = &ContactSpec{Name: "Jane"}
-	_, err := CreateBooking(context.Background(), req, seqIDGen, fixedClock, locks, store, failingContactCreator{err: boom}, nil)
+	_, err := CreateBooking(context.Background(), req, seqIDGen, fixedClock, locks, store, failingContactCreator{err: boom}, nil, nil)
 	if !errors.Is(err, boom) {
 		t.Fatalf("expected wrapped contact error, got %v", err)
 	}
@@ -125,7 +125,7 @@ func TestCreateBooking_PersistFailureRollsBackLock(t *testing.T) {
 	store := &failingBookingStore{createErr: boom}
 
 	req := makeBookingReq("space1", "assetErr3", "sched1", "contact1")
-	_, err := CreateBooking(context.Background(), req, seqIDGen, fixedClock, locks, store, contacts, nil)
+	_, err := CreateBooking(context.Background(), req, seqIDGen, fixedClock, locks, store, contacts, nil, nil)
 	if !errors.Is(err, boom) {
 		t.Fatalf("expected wrapped persist error, got %v", err)
 	}

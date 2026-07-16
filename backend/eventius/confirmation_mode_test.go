@@ -98,7 +98,7 @@ func TestAC_AutoConfirmationMode(t *testing.T) {
 	req.AssetConfirmationMode = ConfirmationAuto
 	req.HappeningConfirmationMode = ""
 
-	b, err := CreateBooking(context.Background(), req, seqIDGen, fixedClock, locks, store, contacts, attention)
+	b, err := CreateBooking(context.Background(), req, seqIDGen, fixedClock, locks, store, contacts, attention, nil)
 	if err != nil {
 		t.Fatalf("CreateBooking: %v", err)
 	}
@@ -125,7 +125,7 @@ func TestAC_AutoConfirmationMode(t *testing.T) {
 	req2 := makeBookingReq("space1", "assetAuto2", "sched1", "contact2")
 	req2.AssetConfirmationMode = ""
 	req2.HappeningConfirmationMode = ""
-	b2, err := CreateBooking(context.Background(), req2, seqIDGen, fixedClock, locks, store, contacts, attention)
+	b2, err := CreateBooking(context.Background(), req2, seqIDGen, fixedClock, locks, store, contacts, attention, nil)
 	if err != nil {
 		t.Fatalf("CreateBooking (both empty): %v", err)
 	}
@@ -153,7 +153,7 @@ func TestAC_ManualConfirmationMode(t *testing.T) {
 	req.AssetConfirmationMode = ConfirmationAuto       // asset says auto…
 	req.HappeningConfirmationMode = ConfirmationManual // …but the happening override wins
 
-	b, err := CreateBooking(context.Background(), req, seqIDGen, fixedClock, locks, store, contacts, attention)
+	b, err := CreateBooking(context.Background(), req, seqIDGen, fixedClock, locks, store, contacts, attention, nil)
 	if err != nil {
 		t.Fatalf("CreateBooking: %v", err)
 	}
@@ -222,7 +222,7 @@ func TestAC_ManualConfirmationCancelResolvesAttention(t *testing.T) {
 	req := makeBookingReq("space1", "assetDecline", "sched1", "contact1")
 	req.HappeningConfirmationMode = ConfirmationManual
 
-	b, err := CreateBooking(context.Background(), req, seqIDGen, fixedClock, locks, store, contacts, attention)
+	b, err := CreateBooking(context.Background(), req, seqIDGen, fixedClock, locks, store, contacts, attention, nil)
 	if err != nil {
 		t.Fatalf("CreateBooking: %v", err)
 	}
@@ -231,7 +231,7 @@ func TestAC_ManualConfirmationCancelResolvesAttention(t *testing.T) {
 	}
 
 	// Vendor declines (same cancel transition as timeout auto-cancel).
-	b, err = CancelBooking(context.Background(), "space1", b.ID, fixedClock, locks, store, attention)
+	b, err = CancelBooking(context.Background(), "space1", b.ID, fixedClock, locks, store, attention, nil)
 	if err != nil {
 		t.Fatalf("CancelBooking: %v", err)
 	}

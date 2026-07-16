@@ -42,6 +42,7 @@ func CreateBooking(
 	bookings BookingStore,
 	contacts ContactCreator,
 	attention AttentionStore,
+	notifier BookingNotifier,
 ) (Booking, error) {
 	capacity := req.Capacity
 	if capacity <= 0 {
@@ -116,6 +117,22 @@ func CreateBooking(
 			return Booking{}, fmt.Errorf("create awaiting-confirmation attention item: %w", err)
 		}
 	}
+
+	// REQ:vendor-booking-notification — notify the vendor in BOTH confirmation
+	// modes. In manual mode the attention item above also carries the duty; in
+	// auto mode this is the only signal. Emission is best-effort: a failed
+	// notification never fails the booking.
+	_ = emitBookingNotification(ctx, notifier, BookingNotification{
+		SpaceID:         b.SpaceID,
+		BookingID:       b.ID,
+		AssetID:         b.AssetID,
+		OccurrenceStart: b.OccurrenceStart,
+		CustomerRef:     b.CustomerRef,
+		Status:          b.Status,
+		Event:           BookingNotificationCreated,
+		At:              ts,
+	})
+
 	return b, nil
 }
 
@@ -124,7 +141,8 @@ func CreateBooking(
 // booking-awaiting-confirmation attention item is resolved (attention may be
 // nil, in which case resolution is skipped).
 func ConfirmBooking(ctx context.Context, spaceID, bookingID string, now Clock, bookings BookingStore, attention AttentionStore) (Booking, error) {
-	return transitionBooking(ctx, spaceID, bookingID, BookingStatusConfirmed, now, nil, bookings, attention)
+	// Confirmation is not a cancellation, so no vendor cancel-notification fires.
+	return transitionBooking(ctx, spaceID, bookingID, BookingStatusConfirmed, now, nil, bookings, attention, nil)
 }
 
 // CancelBooking transitions a booking from held|confirmed to cancelled and
@@ -132,8 +150,8 @@ func ConfirmBooking(ctx context.Context, spaceID, bookingID string, now Clock, b
 // (vendor decline / timeout auto-cancel use this same transition), the open
 // booking-awaiting-confirmation attention item is resolved (attention may be
 // nil, in which case resolution is skipped).
-func CancelBooking(ctx context.Context, spaceID, bookingID string, now Clock, locks ReservationLockStore, bookings BookingStore, attention AttentionStore) (Booking, error) {
-	return transitionBooking(ctx, spaceID, bookingID, BookingStatusCancelled, now, locks, bookings, attention)
+func CancelBooking(ctx context.Context, spaceID, bookingID string, now Clock, locks ReservationLockStore, bookings BookingStore, attention AttentionStore, notifier BookingNotifier) (Booking, error) {
+	return transitionBooking(ctx, spaceID, bookingID, BookingStatusCancelled, now, locks, bookings, attention, notifier)
 }
 
 func transitionBooking(
@@ -144,6 +162,7 @@ func transitionBooking(
 	locks ReservationLockStore, // nil when not cancelling
 	bookings BookingStore,
 	attention AttentionStore, // nil = skip attention resolution
+	notifier BookingNotifier, // nil = skip vendor notification
 ) (Booking, error) {
 	b, err := bookings.Get(ctx, spaceID, bookingID)
 	if err != nil {
@@ -172,6 +191,22 @@ func transitionBooking(
 			return Booking{}, fmt.Errorf("resolve awaiting-confirmation attention item: %w", err)
 		}
 	}
+
+	// REQ:vendor-booking-notification — booking cancellations SHOULD notify the
+	// vendor likewise. Best-effort: a failed notification never fails the cancel.
+	if to == BookingStatusCancelled {
+		_ = emitBookingNotification(ctx, notifier, BookingNotification{
+			SpaceID:         b.SpaceID,
+			BookingID:       b.ID,
+			AssetID:         b.AssetID,
+			OccurrenceStart: b.OccurrenceStart,
+			CustomerRef:     b.CustomerRef,
+			Status:          b.Status,
+			Event:           BookingNotificationCancelled,
+			At:              ts,
+		})
+	}
+
 	return b, nil
 }
 
