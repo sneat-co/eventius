@@ -1,6 +1,8 @@
 package eventius
 
 import (
+	"crypto/sha256"
+	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"log"
@@ -81,10 +83,15 @@ func (h *Handler) submitRsvp(w http.ResponseWriter, r *http.Request) {
 	// or invalid token is allowed (anonymous) and yields false — never rejected.
 	responderUserID, viaAccount := h.caller(r)
 
-	// Key an invitee-link RSVP deterministically by its invitation so one current
-	// RSVP exists per invitation (a re-submit replaces it); an open-link RSVP gets
-	// a fresh id so each open responder is recorded separately.
-	rsvpID := h.newID()
+	// RSVP keying (plan-time decision (c)):
+	//   - invitee link: key by the invitation, so one current RSVP exists per
+	//     invitation and a re-submit replaces it.
+	//   - open link: key by (linkToken, normalized(selfIdentifiedName +
+	//     selfIdentifiedFamilyName)) so the SAME self-identified person re-POSTing
+	//     via the SAME open link updates their record rather than duplicating,
+	//     while two different names on the same open link stay distinct. See
+	//     openRsvpID for the normalization.
+	rsvpID := openRsvpID(link.Token, selfName, selfFamily)
 	invitationID := ""
 	if link.Kind == LinkInvitee {
 		rsvpID = link.InvitationID
@@ -238,6 +245,29 @@ func headcount(status RsvpStatus, adults, children int32) (int32, int32) {
 		return 0, 0
 	}
 	return adults, children
+}
+
+// openRsvpID derives the deterministic RSVP id for an open-link response, keyed
+// by (linkToken, normalized(selfIdentifiedName+selfIdentifiedFamilyName)) — see
+// plan-time decision (c). Keying by the token (not the raw event) scopes the id
+// to the open link that carried it, and the normalized name makes a re-POST by
+// the same self-identified person idempotent (their store record is overwritten)
+// while keeping two different people on the same link distinct. The id is a
+// SHA-256 hash so it is opaque and never leaks the responder's name into the
+// document key.
+func openRsvpID(token, name, family string) string {
+	sum := sha256.Sum256([]byte("open|" + token + "|" + normalizeIdentity(name, family)))
+	return "open-" + hex.EncodeToString(sum[:16])
+}
+
+// normalizeIdentity produces the stable, case- and whitespace-insensitive
+// identity string used to key open-link RSVPs. It joins the given and family
+// names with a single space, lowercases (Unicode-aware via strings.ToLower), and
+// collapses all runs of whitespace to a single space, so "  Jordan   Rivera "
+// and "jordan rivera" key to the same responder. Two genuinely different names
+// stay distinct.
+func normalizeIdentity(name, family string) string {
+	return strings.Join(strings.Fields(strings.ToLower(name+" "+family)), " ")
 }
 
 // listRsvps returns the event's RSVPs (host view). The caller must be a member

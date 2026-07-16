@@ -69,3 +69,17 @@ func IdentityModeOf(id string) (IdentityMode, bool) {
 	}
 	return v.IdentityMode, true
 }
+
+// PersonalEventsNote maps the personal-events vertical's single free-text
+// "note" onto the engine's RSVP fields (Dietary, Comment). The personal-events
+// response shape intentionally COLLAPSES the engine's separate dietary/comment
+// fields into one note ("allergy detail matters less for a party" —
+// rsvp-express/personal-events REQ:personal-anonymous-response). We keep the
+// engine's two fields intact (other verticals use both) and honestly map the
+// vertical's single note onto Comment, leaving Dietary empty. A front door that
+// speaks the personal-events response shape calls this to build the engine
+// SubmitRsvpRequest fields; the round-trip is lossless for this vertical because
+// it only ever has the one note.
+func PersonalEventsNote(note string) (dietary, comment string) {
+	return "", note
+}

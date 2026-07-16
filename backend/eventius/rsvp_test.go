@@ -452,6 +452,65 @@ func TestUpdateRsvp_UnknownRsvpID404(t *testing.T) {
 	resp.Body.Close()
 }
 
+// Plan-time decision (c): an open-link responder re-POSTing with the SAME
+// self-identified name (case/whitespace-insensitive) via the SAME token updates
+// their single record rather than duplicating; a DIFFERENT name is a distinct
+// responder.
+func TestSubmitRsvp_OpenLinkResubmitSameNameUpdatesNotDuplicates(t *testing.T) {
+	const host, space = "hostA", "spaceA"
+	clk := &fixedClock{t: time.Date(2026, 6, 18, 12, 0, 0, 0, time.UTC)}
+	srv, store := newTestServer(t, map[string]bool{host + "@" + space: true}, clk)
+	eventID := createEventForInvites(t, store, space, host)
+	token := issueOpenToken(t, srv.URL, space, eventID, host)
+
+	// Jordan RSVPs yes (2 adults).
+	first := doReq(t, http.MethodPost, srv.URL+"/v0/api4eventius/rsvp/"+token, "", map[string]any{
+		"status": "yes", "adults": 2, "children": 0, "selfIdentifiedName": "Jordan Rivera",
+	})
+	if first.StatusCode != http.StatusCreated {
+		t.Fatalf("first open submit: expected 201, got %d", first.StatusCode)
+	}
+	firstID := decodeEvent(t, first)["id"].(string)
+
+	// Same Jordan, re-POST with different casing/whitespace, now no.
+	second := doReq(t, http.MethodPost, srv.URL+"/v0/api4eventius/rsvp/"+token, "", map[string]any{
+		"status": "no", "adults": 5, "children": 5, "selfIdentifiedName": "  jordan   RIVERA ",
+	})
+	if second.StatusCode != http.StatusCreated {
+		t.Fatalf("re-submit open: expected 201, got %d", second.StatusCode)
+	}
+	if secondID := decodeEvent(t, second)["id"].(string); secondID != firstID {
+		t.Fatalf("same-name re-submit must reuse the id: first=%q second=%q", firstID, secondID)
+	}
+
+	// A different person on the same link is a separate record.
+	other := doReq(t, http.MethodPost, srv.URL+"/v0/api4eventius/rsvp/"+token, "", map[string]any{
+		"status": "yes", "adults": 1, "children": 0, "selfIdentifiedName": "Sam Lee",
+	})
+	if other.StatusCode != http.StatusCreated {
+		t.Fatalf("other open submit: expected 201, got %d", other.StatusCode)
+	}
+	other.Body.Close()
+
+	// Host sees exactly TWO responders: Jordan (updated to no, zero headcount) and Sam.
+	list := decodeRsvpList(t, listRsvps(t, srv.URL, space, eventID, host))
+	if len(list) != 2 {
+		t.Fatalf("expected 2 rsvps (Jordan updated + Sam), got %d: %#v", len(list), list)
+	}
+	var jordan map[string]any
+	for _, rec := range list {
+		if rec["selfIdentifiedName"] == "  jordan   RIVERA " || rec["id"] == firstID {
+			jordan = rec
+		}
+	}
+	if jordan == nil {
+		t.Fatalf("Jordan's record not found: %#v", list)
+	}
+	if jordan["status"] != "no" || jordan["adults"] != float64(0) || jordan["children"] != float64(0) {
+		t.Fatalf("Jordan's re-submit must overwrite to no/zero headcount: %#v", jordan)
+	}
+}
+
 func snapshotMembers(m map[string]bool) map[string]bool {
 	cp := make(map[string]bool, len(m))
 	for k, v := range m {

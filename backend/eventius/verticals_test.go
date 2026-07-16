@@ -91,6 +91,18 @@ func TestVerticals_PersonalEventsIsAnonymous(t *testing.T) {
 	}
 }
 
+// The personal-events note maps onto the engine's Comment field, leaving Dietary
+// empty (the vertical collapses dietary/comment into one note).
+func TestVerticals_PersonalEventsNoteMapsToComment(t *testing.T) {
+	dietary, comment := eventius.PersonalEventsNote("bringing a gluten-free cake")
+	if dietary != "" {
+		t.Fatalf("personal-events note must leave dietary empty, got %q", dietary)
+	}
+	if comment != "bringing a gluten-free cake" {
+		t.Fatalf("personal-events note must map to comment, got %q", comment)
+	}
+}
+
 func TestVerticals_LookupUnknown(t *testing.T) {
 	if eventius.IsKnownVertical("nope") {
 		t.Fatal("unknown vertical must not be known")
