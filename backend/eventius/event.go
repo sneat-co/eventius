@@ -73,6 +73,10 @@ type Event struct {
 	// for host-only edit/cancel. It is not part of the wire contract and is
 	// not serialised to API responses.
 	CreatedBy string `json:"-"`
+
+	// MinParticipants is the minimum counted against CONFIRMED attendance =
+	// sum(adults+children) over status=yes RSVPs. 0 or absent means no minimum.
+	MinParticipants int `json:"minParticipants,omitempty"`
 }
 
 // ErrNotFound is returned by an EventStore when no event exists at the key.
@@ -86,4 +90,7 @@ type EventStore interface {
 	// ListBySpace returns all events of a space ordered most-recent-first by
 	// start. It returns an empty slice (not nil) when the space has no events.
 	ListBySpace(ctx context.Context, spaceID string) ([]Event, error)
+	// ListUpcoming returns events starting after now and within the given
+	// horizon (now+horizon), ordered by start ascending.
+	ListUpcoming(ctx context.Context, spaceID string, now time.Time, horizon time.Duration) ([]Event, error)
 }

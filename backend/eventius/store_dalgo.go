@@ -19,49 +19,52 @@ import (
 // path; the in-memory adapter keys collections by name only, so this field
 // keeps the two backends consistent — same rationale as invitationDBO).
 type eventDBO struct {
-	SpaceID     string    `json:"spaceID"`
-	Title       string    `json:"title"`
-	Start       time.Time `json:"start"`
-	Location    string    `json:"location"`
-	Description string    `json:"description,omitempty"`
-	Status      Status    `json:"status"`
-	CreatedAt   time.Time `json:"createdAt"`
-	UpdatedAt   time.Time `json:"updatedAt"`
-	CreatedBy   string    `json:"createdBy"`
-	Vertical    string    `json:"vertical,omitempty"`
-	Label       string    `json:"label,omitempty"`
+	SpaceID         string    `json:"spaceID"`
+	Title           string    `json:"title"`
+	Start           time.Time `json:"start"`
+	Location        string    `json:"location"`
+	Description     string    `json:"description,omitempty"`
+	Status          Status    `json:"status"`
+	CreatedAt       time.Time `json:"createdAt"`
+	UpdatedAt       time.Time `json:"updatedAt"`
+	CreatedBy       string    `json:"createdBy"`
+	Vertical        string    `json:"vertical,omitempty"`
+	Label           string    `json:"label,omitempty"`
+	MinParticipants int       `json:"minParticipants,omitempty"`
 }
 
 func toDBO(e Event) eventDBO {
 	return eventDBO{
-		SpaceID:     e.SpaceID,
-		Title:       e.Title,
-		Start:       e.Start,
-		Location:    e.Location,
-		Description: e.Description,
-		Status:      e.Status,
-		CreatedAt:   e.CreatedAt,
-		UpdatedAt:   e.UpdatedAt,
-		CreatedBy:   e.CreatedBy,
-		Vertical:    e.Vertical,
-		Label:       e.Label,
+		SpaceID:         e.SpaceID,
+		Title:           e.Title,
+		Start:           e.Start,
+		Location:        e.Location,
+		Description:     e.Description,
+		Status:          e.Status,
+		CreatedAt:       e.CreatedAt,
+		UpdatedAt:       e.UpdatedAt,
+		CreatedBy:       e.CreatedBy,
+		Vertical:        e.Vertical,
+		Label:           e.Label,
+		MinParticipants: e.MinParticipants,
 	}
 }
 
 func (d eventDBO) toEvent(spaceID, eventID string) Event {
 	return Event{
-		ID:          eventID,
-		SpaceID:     spaceID,
-		Title:       d.Title,
-		Start:       d.Start,
-		Location:    d.Location,
-		Description: d.Description,
-		Status:      d.Status,
-		CreatedAt:   d.CreatedAt,
-		UpdatedAt:   d.UpdatedAt,
-		CreatedBy:   d.CreatedBy,
-		Vertical:    d.Vertical,
-		Label:       d.Label,
+		ID:              eventID,
+		SpaceID:         spaceID,
+		Title:           d.Title,
+		Start:           d.Start,
+		Location:        d.Location,
+		Description:     d.Description,
+		Status:          d.Status,
+		CreatedAt:       d.CreatedAt,
+		UpdatedAt:       d.UpdatedAt,
+		CreatedBy:       d.CreatedBy,
+		Vertical:        d.Vertical,
+		Label:           d.Label,
+		MinParticipants: d.MinParticipants,
 	}
 }
 
@@ -167,4 +170,25 @@ func (s *dalgoStore) ListBySpace(ctx context.Context, spaceID string) ([]Event, 
 		return events[i].Start.After(events[j].Start)
 	})
 	return events, nil
+}
+
+// ListUpcoming returns events starting after now and within now+horizon,
+// ordered by start ascending.
+func (s *dalgoStore) ListUpcoming(ctx context.Context, spaceID string, now time.Time, horizon time.Duration) ([]Event, error) {
+	all, err := s.ListBySpace(ctx, spaceID)
+	if err != nil {
+		return nil, err
+	}
+	cutoff := now.Add(horizon)
+	upcoming := make([]Event, 0, len(all))
+	for _, e := range all {
+		if e.Start.After(now) && !e.Start.After(cutoff) {
+			upcoming = append(upcoming, e)
+		}
+	}
+	// Order start ascending (ListBySpace returns most-recent-first).
+	sort.Slice(upcoming, func(i, j int) bool {
+		return upcoming[i].Start.Before(upcoming[j].Start)
+	})
+	return upcoming, nil
 }

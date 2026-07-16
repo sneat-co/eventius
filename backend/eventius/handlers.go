@@ -19,18 +19,20 @@ type IDGen func() string
 // Handler wires the event HTTP endpoints onto a store with the auth/membership
 // ports. It implements the operations in typespec/api4eventius.tsp.
 type Handler struct {
-	store         EventStore
-	invitations   InvitationStore
-	slots         SlotStore
-	links         LinkStore
-	rsvps         RsvpStore
-	membership    Membership
-	identity      UserIdentity
-	enricher      GraphEnricher
-	happenings    HappeningCreator
-	now           Clock
-	newID         IDGen
-	publicBaseURL string
+	store            EventStore
+	invitations      InvitationStore
+	slots            SlotStore
+	links            LinkStore
+	rsvps            RsvpStore
+	membership       Membership
+	identity         UserIdentity
+	enricher         GraphEnricher
+	happenings       HappeningCreator
+	attention        AttentionStore
+	attentionEmitter AttentionEmitter
+	now              Clock
+	newID            IDGen
+	publicBaseURL    string
 }
 
 // defaultPublicBaseURL is used when no public base URL is configured. RSVP
@@ -40,7 +42,7 @@ const defaultPublicBaseURL = "https://eventius.sneat.app"
 // NewHandler builds a Handler. now and newID may be nil, in which case
 // production defaults (wall clock, random hex id) are used. publicBaseURL may
 // be empty, in which case defaultPublicBaseURL is used.
-func NewHandler(store EventStore, invitations InvitationStore, slots SlotStore, links LinkStore, rsvps RsvpStore, membership Membership, identity UserIdentity, enricher GraphEnricher, happenings HappeningCreator, now Clock, newID IDGen, publicBaseURL string) *Handler {
+func NewHandler(store EventStore, invitations InvitationStore, slots SlotStore, links LinkStore, rsvps RsvpStore, membership Membership, identity UserIdentity, enricher GraphEnricher, happenings HappeningCreator, now Clock, newID IDGen, publicBaseURL string, opts ...HandlerOption) *Handler {
 	if now == nil {
 		now = time.Now
 	}
@@ -50,7 +52,39 @@ func NewHandler(store EventStore, invitations InvitationStore, slots SlotStore, 
 	if publicBaseURL == "" {
 		publicBaseURL = defaultPublicBaseURL
 	}
-	return &Handler{store: store, invitations: invitations, slots: slots, links: links, rsvps: rsvps, membership: membership, identity: identity, enricher: enricher, happenings: happenings, now: now, newID: newID, publicBaseURL: publicBaseURL}
+	h := &Handler{
+		store:            store,
+		invitations:      invitations,
+		slots:            slots,
+		links:            links,
+		rsvps:            rsvps,
+		membership:       membership,
+		identity:         identity,
+		enricher:         enricher,
+		happenings:       happenings,
+		attention:        newNoopAttentionStore(),
+		attentionEmitter: NewAttentionEmitterTODO(),
+		now:              now,
+		newID:            newID,
+		publicBaseURL:    publicBaseURL,
+	}
+	for _, opt := range opts {
+		opt(h)
+	}
+	return h
+}
+
+// HandlerOption applies optional configuration to a Handler.
+type HandlerOption func(*Handler)
+
+// WithAttentionStore sets the AttentionStore on the Handler.
+func WithAttentionStore(s AttentionStore) HandlerOption {
+	return func(h *Handler) { h.attention = s }
+}
+
+// WithAttentionEmitter sets the AttentionEmitter on the Handler.
+func WithAttentionEmitter(e AttentionEmitter) HandlerOption {
+	return func(h *Handler) { h.attentionEmitter = e }
 }
 
 func randomID() string {
@@ -82,6 +116,9 @@ func (h *Handler) Register(mux *http.ServeMux) {
 	// responder change their RSVP while the event is open).
 	mux.HandleFunc("PUT /v0/api4eventius/rsvp/{token}/{rsvpID}", h.updateRsvp)
 	mux.HandleFunc("GET /v0/api4eventius/spaces/{spaceID}/events/{eventID}/rsvps", h.listRsvps)
+	// Host overview and attention endpoints.
+	mux.HandleFunc("GET /v0/api4eventius/spaces/{spaceID}/overview", h.listUpcomingEvents)
+	mux.HandleFunc("GET /v0/api4eventius/spaces/{spaceID}/attention", h.listOpenAttention)
 }
 
 // --- request bodies (match the wire contract) ---
@@ -97,7 +134,8 @@ type createEventRequest struct {
 	// engine event. When set it must be a known vertical.
 	Vertical string `json:"vertical,omitempty"`
 	// Label is the occasion's free-text celebration label (open string). Optional.
-	Label string `json:"label,omitempty"`
+	Label           string `json:"label,omitempty"`
+	MinParticipants *int   `json:"minParticipants,omitempty"`
 }
 
 // createEventResponse is returned on a successful create. The frontend reads the
@@ -108,10 +146,11 @@ type createEventResponse struct {
 }
 
 type updateEventRequest struct {
-	Title       *string    `json:"title,omitempty"`
-	Start       *time.Time `json:"start,omitempty"`
-	Location    *string    `json:"location,omitempty"`
-	Description *string    `json:"description,omitempty"`
+	Title           *string    `json:"title,omitempty"`
+	Start           *time.Time `json:"start,omitempty"`
+	Location        *string    `json:"location,omitempty"`
+	Description     *string    `json:"description,omitempty"`
+	MinParticipants *int       `json:"minParticipants,omitempty"`
 }
 
 // --- handlers ---
@@ -142,6 +181,10 @@ func (h *Handler) createEvent(w http.ResponseWriter, r *http.Request) {
 	// event and is allowed.
 	if body.Vertical != "" && !IsKnownVertical(body.Vertical) {
 		writeError(w, http.StatusBadRequest, "bad_request", "unknown vertical")
+		return
+	}
+	if body.MinParticipants != nil && *body.MinParticipants < 0 {
+		writeError(w, http.StatusBadRequest, "bad_request", "minParticipants must be >= 0")
 		return
 	}
 
@@ -248,6 +291,13 @@ func (h *Handler) updateEvent(w http.ResponseWriter, r *http.Request) {
 	}
 	if body.Description != nil {
 		e.Description = *body.Description
+	}
+	if body.MinParticipants != nil {
+		if *body.MinParticipants < 0 {
+			writeError(w, http.StatusBadRequest, "bad_request", "minParticipants must be >= 0")
+			return
+		}
+		e.MinParticipants = *body.MinParticipants
 	}
 	e.UpdatedAt = h.now().UTC()
 
@@ -570,4 +620,74 @@ func writeJSON(w http.ResponseWriter, status int, v any) {
 
 func writeError(w http.ResponseWriter, status int, code, message string) {
 	writeJSON(w, status, map[string]string{"code": code, "message": message})
+}
+
+// EventWithRollup wraps an Event with its computed RSVP rollup for the host overview.
+type EventWithRollup struct {
+	Event
+	Rollup RsvpRollup `json:"rollup"`
+}
+
+// listUpcomingEvents returns EventWithRollup for events starting within the
+// horizon (default 30 days). The caller must be a member of the space.
+func (h *Handler) listUpcomingEvents(w http.ResponseWriter, r *http.Request) {
+	spaceID := r.PathValue("spaceID")
+
+	if !h.requireMember(w, r, spaceID) {
+		return
+	}
+
+	horizon := 30 * 24 * time.Hour
+	if q := r.URL.Query().Get("horizon"); q != "" {
+		if d, err := time.ParseDuration(q); err == nil {
+			horizon = d
+		}
+	}
+
+	events, err := h.store.ListUpcoming(r.Context(), spaceID, h.now(), horizon)
+	if err != nil {
+		writeError(w, http.StatusInternalServerError, "internal", "failed to list events")
+		return
+	}
+
+	result := make([]EventWithRollup, 0, len(events))
+	for _, e := range events {
+		rsvps, err := h.rsvps.ListByEvent(r.Context(), spaceID, e.ID)
+		if err != nil {
+			rsvps = nil // best-effort
+		}
+		rollup := ComputeRollup(rsvps, e.MinParticipants)
+
+		// Count open attention items for this event.
+		items, err := h.attention.ListByEvent(r.Context(), spaceID, e.ID)
+		if err == nil {
+			openCount := 0
+			for _, item := range items {
+				if item.ResolvedAt == nil {
+					openCount++
+				}
+			}
+			rollup.OpenAttention = openCount
+		}
+
+		result = append(result, EventWithRollup{Event: e, Rollup: rollup})
+	}
+	writeJSON(w, http.StatusOK, result)
+}
+
+// listOpenAttention returns open attention items for the space. The caller must
+// be a member of the space.
+func (h *Handler) listOpenAttention(w http.ResponseWriter, r *http.Request) {
+	spaceID := r.PathValue("spaceID")
+
+	if !h.requireMember(w, r, spaceID) {
+		return
+	}
+
+	items, err := h.attention.ListOpenBySpace(r.Context(), spaceID)
+	if err != nil {
+		writeError(w, http.StatusInternalServerError, "internal", "failed to list attention items")
+		return
+	}
+	writeJSON(w, http.StatusOK, items)
 }
