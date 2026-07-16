@@ -6,6 +6,7 @@ import "./api4eventius-bringalong.tsp";
 import "./api4eventius-links.tsp";
 import "./api4eventius-rsvp.tsp";
 import "./api4eventius-hostview.tsp";
+import "./api4eventius-bookings.tsp";
 
 using Http;
 
