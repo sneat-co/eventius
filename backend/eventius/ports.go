@@ -17,6 +17,14 @@ type HappeningSpec struct {
 	// calendarius facade applies its default (60m). Eventius does not require a
 	// host to know an end time — only a start.
 	DurationMinutes int
+	// Vertical is the RSVP.express vertical (e.g. "personal-events") the created
+	// occasion belongs to; the host adapter persists it as an eventius extra on
+	// the happening so the occasion carries its source/vertical (occasion-family
+	// §4b). Empty for a plain engine event.
+	Vertical string
+	// Label is the occasion's free-text celebration label (e.g. "birthday"). Like
+	// Vertical it is persisted as an eventius extra on the happening.
+	Label string
 }
 
 // HappeningCreator creates the single Calendarius happening that backs an

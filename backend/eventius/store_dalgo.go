@@ -28,6 +28,8 @@ type eventDBO struct {
 	CreatedAt   time.Time `json:"createdAt"`
 	UpdatedAt   time.Time `json:"updatedAt"`
 	CreatedBy   string    `json:"createdBy"`
+	Vertical    string    `json:"vertical,omitempty"`
+	Label       string    `json:"label,omitempty"`
 }
 
 func toDBO(e Event) eventDBO {
@@ -41,6 +43,8 @@ func toDBO(e Event) eventDBO {
 		CreatedAt:   e.CreatedAt,
 		UpdatedAt:   e.UpdatedAt,
 		CreatedBy:   e.CreatedBy,
+		Vertical:    e.Vertical,
+		Label:       e.Label,
 	}
 }
 
@@ -56,6 +60,8 @@ func (d eventDBO) toEvent(spaceID, eventID string) Event {
 		CreatedAt:   d.CreatedAt,
 		UpdatedAt:   d.UpdatedAt,
 		CreatedBy:   d.CreatedBy,
+		Vertical:    d.Vertical,
+		Label:       d.Label,
 	}
 }
 

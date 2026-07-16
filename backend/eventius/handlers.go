@@ -92,6 +92,12 @@ type createEventRequest struct {
 	Location        string    `json:"location"`
 	Description     string    `json:"description,omitempty"`
 	DurationMinutes int       `json:"durationMinutes,omitempty"`
+	// Vertical routes the occasion (occasion-family §4b) and selects the response
+	// identity mode via the verticals registry. Optional; empty creates a plain
+	// engine event. When set it must be a known vertical.
+	Vertical string `json:"vertical,omitempty"`
+	// Label is the occasion's free-text celebration label (open string). Optional.
+	Label string `json:"label,omitempty"`
 }
 
 // createEventResponse is returned on a successful create. The frontend reads the
@@ -131,12 +137,21 @@ func (h *Handler) createEvent(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusBadRequest, "bad_request", "location is required")
 		return
 	}
+	// A declared vertical must be one the engine knows (it routes the occasion and
+	// selects the response identity mode). An empty vertical is a plain engine
+	// event and is allowed.
+	if body.Vertical != "" && !IsKnownVertical(body.Vertical) {
+		writeError(w, http.StatusBadRequest, "bad_request", "unknown vertical")
+		return
+	}
 
 	spec := HappeningSpec{
 		Title:           body.Title,
 		Start:           body.Start.UTC(),
 		Location:        body.Location,
 		DurationMinutes: body.DurationMinutes,
+		Vertical:        body.Vertical,
+		Label:           body.Label,
 	}
 	happeningID, err := CreateEvent(r.Context(), h.membership, h.happenings, userID, spaceID, spec)
 	switch {

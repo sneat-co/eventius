@@ -19,6 +19,33 @@ const (
 	StatusCancelled Status = "cancelled"
 )
 
+// VerticalPersonalEvents is the launch RSVP vertical (birthdays, anniversaries,
+// dinners, parties, showers, reunions). A vertical selects the identity mode
+// (see package verticals) and the response shape. It is stored on the occasion
+// so RSVP.express and the engine agree on how to render/route the response
+// (occasion-family shared-code research §4b: occasions carry their
+// source/vertical; the engine stores ONLY eventius occasions).
+const VerticalPersonalEvents = "personal-events"
+
+// Known personal-celebration labels. Label is an OPEN string — a vertical MAY
+// carry any label — but these are the documented known set for personal-events
+// (rsvp-express/personal-events REQ:personal-occasion-label). The label
+// personalizes the invite + page and adds no response fields.
+const (
+	// LabelBirthday — a birthday celebration.
+	LabelBirthday = "birthday"
+	// LabelAnniversary — an anniversary.
+	LabelAnniversary = "anniversary"
+	// LabelDinner — a dinner.
+	LabelDinner = "dinner"
+	// LabelParty — a party.
+	LabelParty = "party"
+	// LabelShower — a baby/bridal shower.
+	LabelShower = "shower"
+	// LabelReunion — a reunion.
+	LabelReunion = "reunion"
+)
+
 // Event is the persisted event aggregate. The JSON tags match the frozen
 // TypeSpec wire contract (typespec/api4eventius.tsp).
 type Event struct {
@@ -31,6 +58,16 @@ type Event struct {
 	Status      Status    `json:"status"`
 	CreatedAt   time.Time `json:"createdAt"`
 	UpdatedAt   time.Time `json:"updatedAt"`
+
+	// Vertical is the RSVP.express vertical this occasion belongs to (e.g.
+	// "personal-events"). It routes the occasion (occasion-family §4b) and, via
+	// the verticals registry, selects the response identity mode. Empty for a
+	// plain engine event created without a vertical.
+	Vertical string `json:"vertical,omitempty"`
+	// Label is the occasion's free-text celebration label (e.g. "birthday"). It
+	// is an OPEN string; the known personal-events set is Label* above. It
+	// personalizes the invite/page and carries no response semantics.
+	Label string `json:"label,omitempty"`
 
 	// CreatedBy is the userID of the host (the creator). It is the authority
 	// for host-only edit/cancel. It is not part of the wire contract and is

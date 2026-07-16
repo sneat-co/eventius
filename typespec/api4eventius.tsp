@@ -66,6 +66,20 @@ model Event {
 
   /** Audit: last-modification timestamp (RFC3339). */
   updatedAt: utcDateTime;
+
+  /**
+   * RSVP.express vertical this occasion belongs to (e.g. `personal-events`).
+   * Routes the occasion and selects the response identity mode. Omitted for a
+   * plain engine event created without a vertical.
+   */
+  vertical?: string;
+
+  /**
+   * Free-text celebration label (e.g. `birthday`). Open string; the
+   * personal-events known set is birthday / anniversary / dinner / party /
+   * shower / reunion. Personalizes the invite/page; no response semantics.
+   */
+  label?: string;
 }
 
 /** POST body to create an event. */
@@ -81,6 +95,22 @@ model CreateEventRequest {
 
   /** Optional free-text description. */
   description?: string;
+
+  /**
+   * Optional length in minutes; the backing calendarius happening applies its
+   * default (60m) when omitted.
+   */
+  durationMinutes?: int32;
+
+  /**
+   * Optional RSVP.express vertical (e.g. `personal-events`). When set it MUST be
+   * a vertical the engine knows; an unknown vertical is rejected (400). Omitted
+   * creates a plain engine event.
+   */
+  vertical?: string;
+
+  /** Optional free-text celebration label (e.g. `birthday`). */
+  label?: string;
 }
 
 /**

@@ -46,13 +46,22 @@ func (c *fixedClock) now() time.Time { return c.t }
 
 func newTestServer(t *testing.T, members map[string]bool, clk *fixedClock) (*httptest.Server, eventius.EventStore) {
 	t.Helper()
-	srv, store, _ := newTestServerWithEnricher(t, members, clk)
+	srv, store, _, _ := newTestServerWithHappenings(t, members, clk)
 	return srv, store
 }
 
 // newTestServerWithEnricher is newTestServer plus the spy GraphEnricher, so a
 // test can assert whether (and how) RecordAttendance was called.
 func newTestServerWithEnricher(t *testing.T, members map[string]bool, clk *fixedClock) (*httptest.Server, eventius.EventStore, *spyEnricher) {
+	t.Helper()
+	srv, store, enricher, _ := newTestServerWithHappenings(t, members, clk)
+	return srv, store, enricher
+}
+
+// newTestServerWithHappenings is newTestServer plus both the spy GraphEnricher
+// and the spy HappeningCreator, so a test can assert the create path carries the
+// vertical/label onto the happening spec.
+func newTestServerWithHappenings(t *testing.T, members map[string]bool, clk *fixedClock) (*httptest.Server, eventius.EventStore, *spyEnricher, *fakeHappeningCreator) {
 	t.Helper()
 	db := dalgo2memory.NewDB()
 	store := eventius.NewDalgoStore(db)
@@ -68,7 +77,7 @@ func newTestServerWithEnricher(t *testing.T, members map[string]bool, clk *fixed
 	h.Register(mux)
 	srv := httptest.NewServer(mux)
 	t.Cleanup(srv.Close)
-	return srv, store, enricher
+	return srv, store, enricher, happenings
 }
 
 // spyEnricher records each RecordAttendance call so tests can assert the
