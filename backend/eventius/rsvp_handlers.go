@@ -216,9 +216,7 @@ func decodeRsvpBody(w http.ResponseWriter, r *http.Request) (submitRsvpRequest, 
 		writeError(w, http.StatusBadRequest, "bad_request", "invalid JSON body")
 		return submitRsvpRequest{}, false
 	}
-	switch body.Status {
-	case RsvpYes, RsvpNo, RsvpMaybe:
-	default:
+	if !body.Status.IsValid() {
 		writeError(w, http.StatusBadRequest, "bad_request", "status must be \"yes\", \"no\" or \"maybe\"")
 		return submitRsvpRequest{}, false
 	}

@@ -4,19 +4,25 @@ import (
 	"context"
 	"errors"
 	"time"
+
+	"github.com/sneat-co/ext-eventius/backend/participation"
 )
 
-// RsvpStatus is the responder's answer. It mirrors the frozen contract enum
-// (typespec/api4eventius-rsvp.tsp).
-type RsvpStatus string
+// RsvpStatus is the responder's answer. It is the shared three-point
+// participation vocabulary (participation.Coarse) from the ext-eventius contract
+// module — one vocabulary across the Eventius occasion family (ToGethered,
+// RSVP.express verticals, GameBoard, invitus). It is an alias, not a new type,
+// so the frozen wire values (yes/no/maybe, typespec/api4eventius-rsvp.tsp) are
+// unchanged and any participation.Coarse value flows in without conversion.
+type RsvpStatus = participation.Coarse
 
 const (
-	// RsvpYes — the responder is attending.
-	RsvpYes RsvpStatus = "yes"
+	// RsvpYes — the responder is attending. Forces the headcount to be counted.
+	RsvpYes = participation.CoarseYes
 	// RsvpNo — the responder is not attending. Forces headcounts to zero.
-	RsvpNo RsvpStatus = "no"
+	RsvpNo = participation.CoarseNo
 	// RsvpMaybe — the responder is undecided.
-	RsvpMaybe RsvpStatus = "maybe"
+	RsvpMaybe = participation.CoarseMaybe
 )
 
 // Rsvp is a submitted RSVP. The JSON tags match the frozen TypeSpec wire
