@@ -14,6 +14,11 @@ const (
 	// AttentionMinimumNotMetApproaching fires when minimum is not met and the event
 	// start is within the configured horizon.
 	AttentionMinimumNotMetApproaching AttentionKind = "minimum-not-met-approaching"
+	// AttentionBookingAwaitingConfirmation fires when a booking is created in
+	// manual confirmation mode and awaits the vendor's confirm/decline. For
+	// booking-scoped attention items the AttentionItem.EventID field carries
+	// the booking ID.
+	AttentionBookingAwaitingConfirmation AttentionKind = "booking-awaiting-confirmation"
 )
 
 // AttentionItem is an unresolved host-attention item for an event.

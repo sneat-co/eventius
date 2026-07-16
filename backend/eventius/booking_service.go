@@ -17,11 +17,22 @@ type CreateBookingRequest struct {
 	WalkInCustomer    *ContactSpec
 	PaymentTermsRef   string // optional
 	Capacity          int    // asset capacity; defaults to 1 if 0
+	// HappeningConfirmationMode optionally overrides the confirmation mode at
+	// the availability-happening level (empty = unset).
+	HappeningConfirmationMode ConfirmationMode
+	// AssetConfirmationMode is the asset-level default confirmation mode
+	// (empty = unset; both empty resolves to auto).
+	AssetConfirmationMode ConfirmationMode
 }
 
 // CreateBooking atomically checks and increments the reservation lock, creates
 // the booking record, and (for walk-in customers) creates the contact.
-// The booking is returned with status=held.
+//
+// The booking's initial status depends on the resolved confirmation mode
+// (ResolveConfirmationMode over the request's happening override and asset
+// default): auto → confirmed immediately; manual → held, and a
+// booking-awaiting-confirmation attention item is raised for the vendor.
+// attention may be nil, in which case no attention item is raised.
 func CreateBooking(
 	ctx context.Context,
 	req CreateBookingRequest,
@@ -30,6 +41,7 @@ func CreateBooking(
 	locks ReservationLockStore,
 	bookings BookingStore,
 	contacts ContactCreator,
+	attention AttentionStore,
 ) (Booking, error) {
 	capacity := req.Capacity
 	if capacity <= 0 {
@@ -58,10 +70,19 @@ func CreateBooking(
 		return Booking{}, err // ErrCapacityExceeded propagates unchanged
 	}
 
+	// Resolve the vendor's confirmation mode; auto-confirmed bookings skip the
+	// held state entirely (lock behavior is unchanged — written above, before
+	// the booking record is persisted).
+	mode := ResolveConfirmationMode(req.HappeningConfirmationMode, req.AssetConfirmationMode)
+	status := BookingStatusHeld
+	if mode == ConfirmationAuto {
+		status = BookingStatusConfirmed
+	}
+
 	b := Booking{
 		ID:                  bookingID,
 		SpaceID:             req.SpaceID,
-		Status:              BookingStatusHeld,
+		Status:              status,
 		AssetRef:            fmt.Sprintf("asset:%s", req.AssetID),
 		ScheduleRef:         fmt.Sprintf("schedule:%s", req.ScheduleHappeningID),
 		CustomerRef:         fmt.Sprintf("customer:%s", customerContactID),
@@ -78,18 +99,41 @@ func CreateBooking(
 		_ = locks.Decrement(ctx, req.SpaceID, req.AssetID, req.OccurrenceStart, bookingID)
 		return Booking{}, fmt.Errorf("persist booking: %w", err)
 	}
+
+	// Manual mode: raise a vendor attention item so the booking shows up in the
+	// host's attention feed. EventID carries the booking ID for booking-scoped
+	// attention items. nil attention = skip (host has not wired a store).
+	if status == BookingStatusHeld && attention != nil {
+		item := AttentionItem{
+			ID:      newID(),
+			SpaceID: req.SpaceID,
+			EventID: bookingID,
+			Kind:    AttentionBookingAwaitingConfirmation,
+			Detail:  "booking awaiting confirmation",
+			At:      ts,
+		}
+		if err := attention.CreateAttention(ctx, item); err != nil {
+			return Booking{}, fmt.Errorf("create awaiting-confirmation attention item: %w", err)
+		}
+	}
 	return b, nil
 }
 
-// ConfirmBooking transitions a booking from held to confirmed.
-func ConfirmBooking(ctx context.Context, spaceID, bookingID string, now Clock, bookings BookingStore) (Booking, error) {
-	return transitionBooking(ctx, spaceID, bookingID, BookingStatusConfirmed, now, nil, bookings)
+// ConfirmBooking transitions a booking from held to confirmed. When the
+// booking was held awaiting vendor confirmation, the open
+// booking-awaiting-confirmation attention item is resolved (attention may be
+// nil, in which case resolution is skipped).
+func ConfirmBooking(ctx context.Context, spaceID, bookingID string, now Clock, bookings BookingStore, attention AttentionStore) (Booking, error) {
+	return transitionBooking(ctx, spaceID, bookingID, BookingStatusConfirmed, now, nil, bookings, attention)
 }
 
 // CancelBooking transitions a booking from held|confirmed to cancelled and
-// atomically decrements the reservation lock.
-func CancelBooking(ctx context.Context, spaceID, bookingID string, now Clock, locks ReservationLockStore, bookings BookingStore) (Booking, error) {
-	return transitionBooking(ctx, spaceID, bookingID, BookingStatusCancelled, now, locks, bookings)
+// atomically decrements the reservation lock. When cancelling a held booking
+// (vendor decline / timeout auto-cancel use this same transition), the open
+// booking-awaiting-confirmation attention item is resolved (attention may be
+// nil, in which case resolution is skipped).
+func CancelBooking(ctx context.Context, spaceID, bookingID string, now Clock, locks ReservationLockStore, bookings BookingStore, attention AttentionStore) (Booking, error) {
+	return transitionBooking(ctx, spaceID, bookingID, BookingStatusCancelled, now, locks, bookings, attention)
 }
 
 func transitionBooking(
@@ -99,6 +143,7 @@ func transitionBooking(
 	now Clock,
 	locks ReservationLockStore, // nil when not cancelling
 	bookings BookingStore,
+	attention AttentionStore, // nil = skip attention resolution
 ) (Booking, error) {
 	b, err := bookings.Get(ctx, spaceID, bookingID)
 	if err != nil {
@@ -107,8 +152,10 @@ func transitionBooking(
 	if !IsLegalBookingTransition(b.Status, to) {
 		return Booking{}, fmt.Errorf("%w: %s → %s", ErrIllegalTransition, b.Status, to)
 	}
+	wasHeld := b.Status == BookingStatusHeld
 	b.Status = to
-	b.UpdatedAt = now().UTC()
+	ts := now().UTC()
+	b.UpdatedAt = ts
 	if err = bookings.Update(ctx, b); err != nil {
 		return Booking{}, fmt.Errorf("update booking: %w", err)
 	}
@@ -116,6 +163,13 @@ func transitionBooking(
 	if to == BookingStatusCancelled && locks != nil {
 		if err = locks.Decrement(ctx, spaceID, b.AssetID, b.OccurrenceStart, bookingID); err != nil {
 			return Booking{}, fmt.Errorf("decrement lock on cancel: %w", err)
+		}
+	}
+	// Transitioning a held booking closes its awaiting-confirmation attention
+	// item (EventID carries the booking ID for booking-scoped items).
+	if wasHeld && attention != nil {
+		if err = attention.ResolveAttention(ctx, spaceID, bookingID, AttentionBookingAwaitingConfirmation, ts); err != nil {
+			return Booking{}, fmt.Errorf("resolve awaiting-confirmation attention item: %w", err)
 		}
 	}
 	return b, nil

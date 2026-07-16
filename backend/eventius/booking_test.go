@@ -92,7 +92,7 @@ func TestCreateBooking_MissingCustomer(t *testing.T) {
 
 	req := makeBookingReq("space1", "assetErr1", "sched1", "")
 	req.WalkInCustomer = nil
-	if _, err := CreateBooking(context.Background(), req, seqIDGen, fixedClock, locks, store, contacts); err == nil {
+	if _, err := CreateBooking(context.Background(), req, seqIDGen, fixedClock, locks, store, contacts, nil); err == nil {
 		t.Fatal("expected error for missing customer, got nil")
 	}
 	// No lock must have been taken.
@@ -108,7 +108,7 @@ func TestCreateBooking_WalkInContactError(t *testing.T) {
 
 	req := makeBookingReq("space1", "assetErr2", "sched1", "")
 	req.WalkInCustomer = &ContactSpec{Name: "Jane"}
-	_, err := CreateBooking(context.Background(), req, seqIDGen, fixedClock, locks, store, failingContactCreator{err: boom})
+	_, err := CreateBooking(context.Background(), req, seqIDGen, fixedClock, locks, store, failingContactCreator{err: boom}, nil)
 	if !errors.Is(err, boom) {
 		t.Fatalf("expected wrapped contact error, got %v", err)
 	}
@@ -125,7 +125,7 @@ func TestCreateBooking_PersistFailureRollsBackLock(t *testing.T) {
 	store := &failingBookingStore{createErr: boom}
 
 	req := makeBookingReq("space1", "assetErr3", "sched1", "contact1")
-	_, err := CreateBooking(context.Background(), req, seqIDGen, fixedClock, locks, store, contacts)
+	_, err := CreateBooking(context.Background(), req, seqIDGen, fixedClock, locks, store, contacts, nil)
 	if !errors.Is(err, boom) {
 		t.Fatalf("expected wrapped persist error, got %v", err)
 	}
@@ -138,7 +138,7 @@ func TestCreateBooking_PersistFailureRollsBackLock(t *testing.T) {
 func TestTransitionBooking_GetError(t *testing.T) {
 	boom := errors.New("read failed")
 	store := &failingBookingStore{getErr: boom}
-	if _, err := ConfirmBooking(context.Background(), "space1", "b1", fixedClock, store); !errors.Is(err, boom) {
+	if _, err := ConfirmBooking(context.Background(), "space1", "b1", fixedClock, store, nil); !errors.Is(err, boom) {
 		t.Errorf("expected read error, got %v", err)
 	}
 }
@@ -149,7 +149,7 @@ func TestTransitionBooking_UpdateError(t *testing.T) {
 		getBooking: Booking{ID: "b1", SpaceID: "space1", Status: BookingStatusHeld},
 		updateErr:  boom,
 	}
-	if _, err := ConfirmBooking(context.Background(), "space1", "b1", fixedClock, store); !errors.Is(err, boom) {
+	if _, err := ConfirmBooking(context.Background(), "space1", "b1", fixedClock, store, nil); !errors.Is(err, boom) {
 		t.Errorf("expected update error, got %v", err)
 	}
 }

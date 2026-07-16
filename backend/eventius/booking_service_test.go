@@ -191,6 +191,9 @@ func makeBookingReq(spaceID, assetID, scheduleID string, customerID string) Crea
 		OccurrenceStart:     testOccurrence,
 		CustomerContactID:   customerID,
 		Capacity:            1,
+		// Manual confirmation keeps the held-based lifecycle semantics these
+		// tests were written against (both modes empty now resolves to auto).
+		AssetConfirmationMode: ConfirmationManual,
 	}
 }
 
@@ -203,7 +206,7 @@ func TestAC_BookingCreatedAsSingleHappening(t *testing.T) {
 	idCounter = 0
 
 	b, err := CreateBooking(context.Background(), makeBookingReq("space1", "asset1", "sched1", "contact1"),
-		seqIDGen, fixedClock, locks, store, contacts)
+		seqIDGen, fixedClock, locks, store, contacts, nil)
 	if err != nil {
 		t.Fatalf("CreateBooking: %v", err)
 	}
@@ -256,19 +259,19 @@ func TestAC_BookingRefsAreOneWay(t *testing.T) {
 
 	// Create booking.
 	b, err := CreateBooking(context.Background(), makeBookingReq("space1", "asset1", "sched1", "contact1"),
-		seqIDGen, fixedClock, locks, store, contacts)
+		seqIDGen, fixedClock, locks, store, contacts, nil)
 	if err != nil {
 		t.Fatalf("CreateBooking: %v", err)
 	}
 
 	// Confirm.
-	b, err = ConfirmBooking(context.Background(), "space1", b.ID, fixedClock, store)
+	b, err = ConfirmBooking(context.Background(), "space1", b.ID, fixedClock, store, nil)
 	if err != nil {
 		t.Fatalf("ConfirmBooking: %v", err)
 	}
 
 	// Cancel.
-	_, err = CancelBooking(context.Background(), "space1", b.ID, fixedClock, locks, store)
+	_, err = CancelBooking(context.Background(), "space1", b.ID, fixedClock, locks, store, nil)
 	if err != nil {
 		t.Fatalf("CancelBooking: %v", err)
 	}
@@ -310,7 +313,7 @@ func TestAC_WalkInCustomerCapturedAsContact(t *testing.T) {
 		WalkInCustomer:      &ContactSpec{Name: "Jane Doe", Email: "jane@example.com"},
 		Capacity:            1,
 	}
-	b, err := CreateBooking(context.Background(), req, seqIDGen, fixedClock, locks, store, contacts)
+	b, err := CreateBooking(context.Background(), req, seqIDGen, fixedClock, locks, store, contacts, nil)
 	if err != nil {
 		t.Fatalf("CreateBooking walk-in: %v", err)
 	}
@@ -345,7 +348,7 @@ func TestAC_AtomicLockPreventsDoubleBooking(t *testing.T) {
 	for _, req := range []CreateBookingRequest{req1, req2} {
 		r := req
 		go func() {
-			b, err := CreateBooking(context.Background(), r, seqIDGen, fixedClock, locks, store, contacts)
+			b, err := CreateBooking(context.Background(), r, seqIDGen, fixedClock, locks, store, contacts, nil)
 			ch <- result{b, err}
 		}()
 	}
@@ -395,7 +398,7 @@ func TestAC_CountedLockRespectsCapacity(t *testing.T) {
 	for i := 0; i < 3; i++ {
 		req := makeBookingReq("space1", "assetC", "sched1", fmt.Sprintf("contact%d", i))
 		req.Capacity = 3
-		_, err := CreateBooking(context.Background(), req, seqIDGen, fixedClock, locks, store, contacts)
+		_, err := CreateBooking(context.Background(), req, seqIDGen, fixedClock, locks, store, contacts, nil)
 		if err != nil {
 			t.Fatalf("booking %d failed: %v", i+1, err)
 		}
@@ -414,7 +417,7 @@ func TestAC_CountedLockRespectsCapacity(t *testing.T) {
 	// 4th booking must be rejected.
 	req4 := makeBookingReq("space1", "assetC", "sched1", "contact4")
 	req4.Capacity = 3
-	_, err := CreateBooking(context.Background(), req4, seqIDGen, fixedClock, locks, store, contacts)
+	_, err := CreateBooking(context.Background(), req4, seqIDGen, fixedClock, locks, store, contacts, nil)
 	if !errors.Is(err, ErrCapacityExceeded) {
 		t.Errorf("4th booking: got %v, want ErrCapacityExceeded", err)
 	}
@@ -430,7 +433,7 @@ func TestAC_CancellationReleasesLock(t *testing.T) {
 
 	req := makeBookingReq("space1", "assetD", "sched1", "contact1")
 	req.Capacity = 1
-	b, err := CreateBooking(context.Background(), req, seqIDGen, fixedClock, locks, store, contacts)
+	b, err := CreateBooking(context.Background(), req, seqIDGen, fixedClock, locks, store, contacts, nil)
 	if err != nil {
 		t.Fatalf("CreateBooking: %v", err)
 	}
@@ -446,7 +449,7 @@ func TestAC_CancellationReleasesLock(t *testing.T) {
 	}
 
 	// Cancel releases the lock.
-	_, err = CancelBooking(context.Background(), "space1", b.ID, fixedClock, locks, store)
+	_, err = CancelBooking(context.Background(), "space1", b.ID, fixedClock, locks, store, nil)
 	if err != nil {
 		t.Fatalf("CancelBooking: %v", err)
 	}
@@ -459,7 +462,7 @@ func TestAC_CancellationReleasesLock(t *testing.T) {
 	// New booking can succeed.
 	req2 := makeBookingReq("space1", "assetD", "sched1", "contact2")
 	req2.Capacity = 1
-	_, err = CreateBooking(context.Background(), req2, seqIDGen, fixedClock, locks, store, contacts)
+	_, err = CreateBooking(context.Background(), req2, seqIDGen, fixedClock, locks, store, contacts, nil)
 	if err != nil {
 		t.Errorf("new booking after cancel: %v", err)
 	}
@@ -516,7 +519,7 @@ func TestAC_BookingLifecycleTransitions(t *testing.T) {
 	idCounter = 600
 
 	req := makeBookingReq("space1", "assetF", "sched1", "contact1")
-	b, err := CreateBooking(context.Background(), req, seqIDGen, fixedClock, locks, store, contacts)
+	b, err := CreateBooking(context.Background(), req, seqIDGen, fixedClock, locks, store, contacts, nil)
 	if err != nil {
 		t.Fatalf("create: %v", err)
 	}
@@ -524,7 +527,7 @@ func TestAC_BookingLifecycleTransitions(t *testing.T) {
 		t.Errorf("after create: status=%q, want held", b.Status)
 	}
 
-	b, err = ConfirmBooking(context.Background(), "space1", b.ID, fixedClock, store)
+	b, err = ConfirmBooking(context.Background(), "space1", b.ID, fixedClock, store, nil)
 	if err != nil {
 		t.Fatalf("confirm: %v", err)
 	}
@@ -532,7 +535,7 @@ func TestAC_BookingLifecycleTransitions(t *testing.T) {
 		t.Errorf("after confirm: status=%q, want confirmed", b.Status)
 	}
 
-	b, err = CancelBooking(context.Background(), "space1", b.ID, fixedClock, locks, store)
+	b, err = CancelBooking(context.Background(), "space1", b.ID, fixedClock, locks, store, nil)
 	if err != nil {
 		t.Fatalf("cancel: %v", err)
 	}
@@ -558,7 +561,7 @@ func TestAC_PaymentTermsViaPaymentusPort(t *testing.T) {
 	req := makeBookingReq("space1", "assetG", "sched1", "contact1")
 	req.PaymentTermsRef = "paymentterms:plan-basic"
 
-	b, err := CreateBooking(context.Background(), req, seqIDGen, fixedClock, locks, store, contacts)
+	b, err := CreateBooking(context.Background(), req, seqIDGen, fixedClock, locks, store, contacts, nil)
 	if err != nil {
 		t.Fatalf("CreateBooking with PaymentTermsRef: %v", err)
 	}
@@ -659,12 +662,12 @@ func TestCancelBooking_DecrementError(t *testing.T) {
 	inner := newFakeBookingStore()
 	locks := newFakeLockStore()
 	b, err := CreateBooking(context.Background(), makeBookingReq("space1", "assetV", "sched1", "contact1"),
-		seqIDGen, fixedClock, locks, inner, newFakeContactCreator())
+		seqIDGen, fixedClock, locks, inner, newFakeContactCreator(), nil)
 	if err != nil {
 		t.Fatalf("seed booking: %v", err)
 	}
 	failingLocks := &failingLockStore{inner: locks, decrementErr: errors.New("lock store down")}
-	_, err = CancelBooking(context.Background(), "space1", b.ID, fixedClock, failingLocks, inner)
+	_, err = CancelBooking(context.Background(), "space1", b.ID, fixedClock, failingLocks, inner, nil)
 	if err == nil {
 		t.Fatal("expected error from failing Decrement, got nil")
 	}

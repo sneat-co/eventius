@@ -131,8 +131,10 @@ func TestCreateBookingHandler_HappyPath(t *testing.T) {
 	if err := json.Unmarshal(rec.Body.Bytes(), &b); err != nil {
 		t.Fatalf("decode response: %v", err)
 	}
-	if b.Status != BookingStatusHeld {
-		t.Errorf("status = %q, want held", b.Status)
+	// The HTTP body carries no confirmation modes, so the mode resolves to
+	// auto and the booking is confirmed on creation.
+	if b.Status != BookingStatusConfirmed {
+		t.Errorf("status = %q, want confirmed (auto mode default)", b.Status)
 	}
 	if b.SpaceID != "space1" || b.AssetID != "asset1" {
 		t.Errorf("spaceID/assetID = %q/%q, want space1/asset1", b.SpaceID, b.AssetID)
@@ -224,7 +226,7 @@ func TestConfirmBookingHandler_HappyPath(t *testing.T) {
 	idCounter = 1400
 	f := newBookingHandlerFixture(fakeMembership{member: true})
 	b, err := CreateBooking(context.Background(), makeBookingReq("space1", "asset1", "sched1", "contact1"),
-		seqIDGen, fixedClock, f.locks, f.bookings, f.contacts)
+		seqIDGen, fixedClock, f.locks, f.bookings, f.contacts, nil)
 	if err != nil {
 		t.Fatalf("seed booking: %v", err)
 	}
@@ -253,11 +255,11 @@ func TestConfirmBookingHandler_IllegalTransition(t *testing.T) {
 	idCounter = 1500
 	f := newBookingHandlerFixture(fakeMembership{member: true})
 	b, err := CreateBooking(context.Background(), makeBookingReq("space1", "asset1", "sched1", "contact1"),
-		seqIDGen, fixedClock, f.locks, f.bookings, f.contacts)
+		seqIDGen, fixedClock, f.locks, f.bookings, f.contacts, nil)
 	if err != nil {
 		t.Fatalf("seed booking: %v", err)
 	}
-	if _, err = CancelBooking(context.Background(), "space1", b.ID, fixedClock, f.locks, f.bookings); err != nil {
+	if _, err = CancelBooking(context.Background(), "space1", b.ID, fixedClock, f.locks, f.bookings, nil); err != nil {
 		t.Fatalf("cancel booking: %v", err)
 	}
 	rec := f.do(t, http.MethodPost, "/v0/api4eventius/spaces/space1/bookings/"+b.ID+"/confirm", "u1", "")
@@ -298,7 +300,7 @@ func TestCancelBookingHandler_HappyPath(t *testing.T) {
 	idCounter = 1700
 	f := newBookingHandlerFixture(fakeMembership{member: true})
 	b, err := CreateBooking(context.Background(), makeBookingReq("space1", "asset1", "sched1", "contact1"),
-		seqIDGen, fixedClock, f.locks, f.bookings, f.contacts)
+		seqIDGen, fixedClock, f.locks, f.bookings, f.contacts, nil)
 	if err != nil {
 		t.Fatalf("seed booking: %v", err)
 	}
@@ -332,11 +334,11 @@ func TestCancelBookingHandler_IllegalTransition(t *testing.T) {
 	idCounter = 1800
 	f := newBookingHandlerFixture(fakeMembership{member: true})
 	b, err := CreateBooking(context.Background(), makeBookingReq("space1", "asset1", "sched1", "contact1"),
-		seqIDGen, fixedClock, f.locks, f.bookings, f.contacts)
+		seqIDGen, fixedClock, f.locks, f.bookings, f.contacts, nil)
 	if err != nil {
 		t.Fatalf("seed booking: %v", err)
 	}
-	if _, err = CancelBooking(context.Background(), "space1", b.ID, fixedClock, f.locks, f.bookings); err != nil {
+	if _, err = CancelBooking(context.Background(), "space1", b.ID, fixedClock, f.locks, f.bookings, nil); err != nil {
 		t.Fatalf("first cancel: %v", err)
 	}
 	rec := f.do(t, http.MethodPost, "/v0/api4eventius/spaces/space1/bookings/"+b.ID+"/cancel", "u1", "")
