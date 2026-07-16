@@ -78,36 +78,19 @@ func (s *fakeLockStore) lockKey(spaceID, assetID string, t time.Time) string {
 	return fmt.Sprintf("%s:%s:%s", spaceID, assetID, t.UTC().Format(time.RFC3339))
 }
 
-func (s *fakeLockStore) GetOrCreate(ctx context.Context, spaceID, assetID string, occurrenceStart time.Time, capacity int) (ReservationLock, error) {
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	k := s.lockKey(spaceID, assetID, occurrenceStart)
-	if existing, ok := s.locks[k]; ok {
-		return *existing, nil
-	}
-	lock := &ReservationLock{
-		AssetID:         assetID,
-		OccurrenceStart: occurrenceStart,
-		Count:           0,
-		Capacity:        capacity,
-		BookingIDs:      nil,
-	}
-	s.locks[k] = lock
-	return *lock, nil
-}
-
-func (s *fakeLockStore) Increment(ctx context.Context, spaceID, assetID string, occurrenceStart time.Time, bookingID string) error {
+func (s *fakeLockStore) Increment(ctx context.Context, spaceID, assetID string, occurrenceStart time.Time, bookingID string, capacity int) error {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	k := s.lockKey(spaceID, assetID, occurrenceStart)
 	lock, ok := s.locks[k]
 	if !ok {
-		// Auto-create with capacity=1 for simple cases.
+		// Auto-create with the caller-supplied capacity; an existing lock's
+		// capacity is never changed.
 		lock = &ReservationLock{
 			AssetID:         assetID,
 			OccurrenceStart: occurrenceStart,
 			Count:           0,
-			Capacity:        1,
+			Capacity:        capacity,
 		}
 		s.locks[k] = lock
 	}
@@ -151,19 +134,6 @@ func (s *fakeLockStore) Get(ctx context.Context, spaceID, assetID string, occurr
 	}
 	cp := *lock
 	return &cp, nil
-}
-
-// setCapacity is a test-only helper to set the capacity of an existing or new lock.
-func (s *fakeLockStore) setCapacity(spaceID, assetID string, occurrenceStart time.Time, capacity int) {
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	k := s.lockKey(spaceID, assetID, occurrenceStart)
-	lock, ok := s.locks[k]
-	if !ok {
-		lock = &ReservationLock{AssetID: assetID, OccurrenceStart: occurrenceStart}
-		s.locks[k] = lock
-	}
-	lock.Capacity = capacity
 }
 
 type fakeContactCreator struct {
@@ -419,8 +389,9 @@ func TestAC_CountedLockRespectsCapacity(t *testing.T) {
 	store := newFakeBookingStore()
 	contacts := newFakeContactCreator()
 	idCounter = 400
-	locks.setCapacity("space1", "assetC", testOccurrence, 3)
 
+	// No pre-seeding: the lock must be created by the first CreateBooking with
+	// the request's capacity flowing through to ReservationLockStore.Increment.
 	for i := 0; i < 3; i++ {
 		req := makeBookingReq("space1", "assetC", "sched1", fmt.Sprintf("contact%d", i))
 		req.Capacity = 3
@@ -507,7 +478,6 @@ func TestAC_AvailabilityQuerySubtractsLocks(t *testing.T) {
 		},
 	}
 	locks := newFakeLockStore()
-	locks.setCapacity("space1", "assetE", occ1, 1)
 	// Simulate fully-locked occ1.
 	locks.locks[locks.lockKey("space1", "assetE", occ1)] = &ReservationLock{
 		AssetID: "assetE", OccurrenceStart: occ1, Count: 1, Capacity: 1,
@@ -678,5 +648,40 @@ func TestAC_AvailabilityExceptionViaAdjustment(t *testing.T) {
 	// occ2 is present.
 	if len(results) != 1 || !results[0].OccurrenceStart.Equal(occ2) {
 		t.Errorf("expected only occ2 in results, got %d results", len(results))
+	}
+}
+
+// --- lock error paths (unique to failingLockStore; other error-path
+// tests live in booking_test.go) ---
+
+func TestCancelBooking_DecrementError(t *testing.T) {
+	idCounter = 840
+	inner := newFakeBookingStore()
+	locks := newFakeLockStore()
+	b, err := CreateBooking(context.Background(), makeBookingReq("space1", "assetV", "sched1", "contact1"),
+		seqIDGen, fixedClock, locks, inner, newFakeContactCreator())
+	if err != nil {
+		t.Fatalf("seed booking: %v", err)
+	}
+	failingLocks := &failingLockStore{inner: locks, decrementErr: errors.New("lock store down")}
+	_, err = CancelBooking(context.Background(), "space1", b.ID, fixedClock, failingLocks, inner)
+	if err == nil {
+		t.Fatal("expected error from failing Decrement, got nil")
+	}
+}
+
+// --- QueryAvailability error paths ---
+
+func TestQueryAvailability_LockGetError(t *testing.T) {
+	expander := &fakeAvailabilityExpander{
+		occurrences: []AvailabilityOccurrence{
+			{HappeningID: "avail1", OccurrenceStart: testOccurrence, OccurrenceEnd: testOccurrence.Add(time.Hour), AvailableCapacity: 1},
+		},
+	}
+	failingLocks := &failingLockStore{inner: newFakeLockStore(), getErr: errors.New("lock read failed")}
+	_, err := QueryAvailability(context.Background(), "space1", "asset1",
+		testOccurrence.Add(-time.Hour), testOccurrence.Add(time.Hour), expander, failingLocks)
+	if err == nil {
+		t.Fatal("expected error from failing lock Get, got nil")
 	}
 }

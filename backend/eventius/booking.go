@@ -108,15 +108,14 @@ type BookingStore interface {
 	ListByAsset(ctx context.Context, spaceID, assetID string) ([]Booking, error)
 }
 
-// ReservationLockStore persists reservation locks under the business space.
+// ReservationLockStore persists reservation locks under the business space at
+// /spaces/{spaceID}/ext/eventius/reservationLocks/{assetID}:{occurrenceStart}.
 // Lock operations MUST be atomic (dalgo transaction-safe).
 type ReservationLockStore interface {
-	// GetOrCreate returns the existing lock or creates a new one with count=0.
-	// Must be called within a transaction.
-	GetOrCreate(ctx context.Context, spaceID, assetID string, occurrenceStart time.Time, capacity int) (ReservationLock, error)
-	// Increment atomically increments the count and appends bookingID.
-	// Returns ErrCapacityExceeded if count+1 > capacity.
-	Increment(ctx context.Context, spaceID, assetID string, occurrenceStart time.Time, bookingID string) error
+	// Increment atomically increments the count and appends bookingID. If no
+	// lock exists it is created with the given capacity; an existing lock's
+	// capacity is NOT changed. Returns ErrCapacityExceeded if count+1 > capacity.
+	Increment(ctx context.Context, spaceID, assetID string, occurrenceStart time.Time, bookingID string, capacity int) error
 	// Decrement atomically decrements the count and removes bookingID.
 	// Deletes the lock record if count reaches 0.
 	Decrement(ctx context.Context, spaceID, assetID string, occurrenceStart time.Time, bookingID string) error

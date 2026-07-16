@@ -52,8 +52,9 @@ func CreateBooking(
 	bookingID := newID()
 	ts := now().UTC()
 
-	// Atomic: check capacity and increment lock.
-	if err := locks.Increment(ctx, req.SpaceID, req.AssetID, req.OccurrenceStart, bookingID); err != nil {
+	// Atomic: check capacity and increment lock. The resolved capacity seeds a
+	// newly-created lock; an existing lock keeps its capacity.
+	if err := locks.Increment(ctx, req.SpaceID, req.AssetID, req.OccurrenceStart, bookingID, capacity); err != nil {
 		return Booking{}, err // ErrCapacityExceeded propagates unchanged
 	}
 
@@ -82,13 +83,13 @@ func CreateBooking(
 
 // ConfirmBooking transitions a booking from held to confirmed.
 func ConfirmBooking(ctx context.Context, spaceID, bookingID string, now Clock, bookings BookingStore) (Booking, error) {
-	return transitionBooking(ctx, spaceID, bookingID, BookingStatusConfirmed, now, nil, nil, bookings)
+	return transitionBooking(ctx, spaceID, bookingID, BookingStatusConfirmed, now, nil, bookings)
 }
 
 // CancelBooking transitions a booking from held|confirmed to cancelled and
 // atomically decrements the reservation lock.
 func CancelBooking(ctx context.Context, spaceID, bookingID string, now Clock, locks ReservationLockStore, bookings BookingStore) (Booking, error) {
-	return transitionBooking(ctx, spaceID, bookingID, BookingStatusCancelled, now, locks, nil, bookings)
+	return transitionBooking(ctx, spaceID, bookingID, BookingStatusCancelled, now, locks, bookings)
 }
 
 func transitionBooking(
@@ -97,7 +98,6 @@ func transitionBooking(
 	to BookingStatus,
 	now Clock,
 	locks ReservationLockStore, // nil when not cancelling
-	_ interface{}, // reserved for future use
 	bookings BookingStore,
 ) (Booking, error) {
 	b, err := bookings.Get(ctx, spaceID, bookingID)
