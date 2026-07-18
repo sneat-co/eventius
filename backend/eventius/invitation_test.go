@@ -54,7 +54,7 @@ func createEventForInvites(t *testing.T, store eventius.EventStore, space, host 
 
 func decodeInvitations(t *testing.T, resp *http.Response) []map[string]any {
 	t.Helper()
-	defer resp.Body.Close()
+	defer func() { _ = resp.Body.Close() }()
 	var out []map[string]any
 	if err := json.NewDecoder(resp.Body).Decode(&out); err != nil {
 		t.Fatalf("decode invitations: %v", err)
@@ -162,8 +162,7 @@ func TestAddInvitee_RejectsNonHost(t *testing.T) {
 	if resp.StatusCode != http.StatusForbidden {
 		t.Fatalf("non-host add: expected 403, got %d", resp.StatusCode)
 	}
-	resp.Body.Close()
-
+	_ = resp.Body.Close()
 	// And nothing was recorded.
 	listResp := doReq(t, http.MethodGet, invURL, host, nil)
 	if listResp.StatusCode != http.StatusOK {
@@ -186,7 +185,7 @@ func TestAddInvitee_MissingEvent(t *testing.T) {
 	if resp.StatusCode != http.StatusNotFound {
 		t.Fatalf("missing event: expected 404, got %d", resp.StatusCode)
 	}
-	resp.Body.Close()
+	_ = resp.Body.Close()
 }
 
 func TestAddInvitee_RejectsInvalidRefs(t *testing.T) {
@@ -210,7 +209,7 @@ func TestAddInvitee_RejectsInvalidRefs(t *testing.T) {
 		if resp.StatusCode != http.StatusBadRequest {
 			t.Fatalf("expected 400 for %#v, got %d", body, resp.StatusCode)
 		}
-		resp.Body.Close()
+		_ = resp.Body.Close()
 	}
 
 	// Nothing recorded.
@@ -231,7 +230,7 @@ func TestListInvitations_RejectsNonMember(t *testing.T) {
 	if resp.StatusCode != http.StatusForbidden {
 		t.Fatalf("non-member list: expected 403, got %d", resp.StatusCode)
 	}
-	resp.Body.Close()
+	_ = resp.Body.Close()
 }
 
 // TestInvitationStore_PersistsAtEventChildKey proves the store persists each

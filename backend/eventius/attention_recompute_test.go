@@ -84,8 +84,7 @@ func TestRecomputeAttention_BelowMinimumCreated(t *testing.T) {
 	if resp2.StatusCode != http.StatusOK {
 		t.Fatalf("update to no: expected 200, got %d", resp2.StatusCode)
 	}
-	resp2.Body.Close()
-
+	_ = resp2.Body.Close()
 	// Attention store should have an open below-minimum item.
 	items, err := attStore.ListOpenBySpace(context.Background(), space)
 	if err != nil {
@@ -142,8 +141,7 @@ func TestRecomputeAttention_BelowMinimumResolved(t *testing.T) {
 	if resp2.StatusCode != http.StatusOK {
 		t.Fatalf("update to no: expected 200, got %d", resp2.StatusCode)
 	}
-	resp2.Body.Close()
-
+	_ = resp2.Body.Close()
 	// Verify one attention item.
 	items, err := attStore.ListOpenBySpace(context.Background(), space)
 	if err != nil {
@@ -160,8 +158,7 @@ func TestRecomputeAttention_BelowMinimumResolved(t *testing.T) {
 	if resp3.StatusCode != http.StatusOK {
 		t.Fatalf("update back to yes: expected 200, got %d", resp3.StatusCode)
 	}
-	resp3.Body.Close()
-
+	_ = resp3.Body.Close()
 	// Open items should now be empty.
 	open, err := attStore.ListOpenBySpace(context.Background(), space)
 	if err != nil {

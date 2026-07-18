@@ -39,7 +39,7 @@ func createEventForList(t *testing.T, store eventius.EventStore, space, host, ti
 
 func decodeEventList(t *testing.T, resp *http.Response) []map[string]any {
 	t.Helper()
-	defer resp.Body.Close()
+	defer func() { _ = resp.Body.Close() }()
 	var list []map[string]any
 	if err := json.NewDecoder(resp.Body).Decode(&list); err != nil {
 		t.Fatalf("decode list response: %v", err)
@@ -98,7 +98,7 @@ func TestListEvents_EmptyIsArrayNotNull(t *testing.T) {
 	if resp.StatusCode != http.StatusOK {
 		t.Fatalf("list: expected 200, got %d", resp.StatusCode)
 	}
-	defer resp.Body.Close()
+	defer func() { _ = resp.Body.Close() }()
 	raw, err := io.ReadAll(resp.Body)
 	if err != nil {
 		t.Fatalf("read body: %v", err)
@@ -142,7 +142,7 @@ func TestListEvents_RejectsNonMember(t *testing.T) {
 	if resp.StatusCode != http.StatusForbidden {
 		t.Fatalf("expected 403 for non-member, got %d", resp.StatusCode)
 	}
-	resp.Body.Close()
+	_ = resp.Body.Close()
 }
 
 func TestListEvents_RejectsUnauthenticated(t *testing.T) {
@@ -154,5 +154,5 @@ func TestListEvents_RejectsUnauthenticated(t *testing.T) {
 	if resp.StatusCode != http.StatusUnauthorized {
 		t.Fatalf("expected 401 unauthenticated, got %d", resp.StatusCode)
 	}
-	resp.Body.Close()
+	_ = resp.Body.Close()
 }

@@ -38,8 +38,7 @@ func TestListUpcomingEvents_ReturnsRollup(t *testing.T) {
 	if resp.StatusCode != http.StatusOK {
 		t.Fatalf("overview: expected 200, got %d", resp.StatusCode)
 	}
-	defer resp.Body.Close()
-
+	defer func() { _ = resp.Body.Close() }()
 	var results []map[string]any
 	if err := json.NewDecoder(resp.Body).Decode(&results); err != nil {
 		t.Fatalf("decode overview: %v", err)
@@ -69,7 +68,7 @@ func TestListUpcomingEvents_RequiresMembership(t *testing.T) {
 	if resp.StatusCode != http.StatusForbidden {
 		t.Fatalf("expected 403 for non-member, got %d", resp.StatusCode)
 	}
-	resp.Body.Close()
+	_ = resp.Body.Close()
 }
 
 func TestListOpenAttention_RequiresMembership(t *testing.T) {
@@ -81,7 +80,7 @@ func TestListOpenAttention_RequiresMembership(t *testing.T) {
 	if resp.StatusCode != http.StatusForbidden {
 		t.Fatalf("expected 403 for non-member, got %d", resp.StatusCode)
 	}
-	resp.Body.Close()
+	_ = resp.Body.Close()
 }
 
 func TestListOpenAttention_ReturnsItems(t *testing.T) {
@@ -127,8 +126,7 @@ func TestListOpenAttention_ReturnsItems(t *testing.T) {
 	if resp.StatusCode != http.StatusOK {
 		t.Fatalf("attention: expected 200, got %d", resp.StatusCode)
 	}
-	defer resp.Body.Close()
-
+	defer func() { _ = resp.Body.Close() }()
 	var items []map[string]any
 	if err := json.NewDecoder(resp.Body).Decode(&items); err != nil {
 		t.Fatalf("decode attention: %v", err)

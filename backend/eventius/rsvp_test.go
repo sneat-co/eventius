@@ -38,7 +38,7 @@ func listRsvps(t *testing.T, srvURL, space, eventID, bearer string) *http.Respon
 
 func decodeRsvpList(t *testing.T, resp *http.Response) []map[string]any {
 	t.Helper()
-	defer resp.Body.Close()
+	defer func() { _ = resp.Body.Close() }()
 	var list []map[string]any
 	if err := json.NewDecoder(resp.Body).Decode(&list); err != nil {
 		t.Fatalf("decode rsvp list: %v", err)
@@ -186,7 +186,7 @@ func TestSubmitRsvp_UnknownToken404(t *testing.T) {
 	if resp.StatusCode != http.StatusNotFound {
 		t.Fatalf("unknown token: expected 404, got %d", resp.StatusCode)
 	}
-	resp.Body.Close()
+	_ = resp.Body.Close()
 }
 
 func TestSubmitRsvp_CancelledEventClosed(t *testing.T) {
@@ -201,15 +201,14 @@ func TestSubmitRsvp_CancelledEventClosed(t *testing.T) {
 	if cancel.StatusCode != http.StatusOK {
 		t.Fatalf("cancel event: expected 200, got %d", cancel.StatusCode)
 	}
-	cancel.Body.Close()
-
+	_ = cancel.Body.Close()
 	resp := doReq(t, http.MethodPost, srv.URL+"/v0/api4eventius/rsvp/"+token, "", map[string]any{
 		"status": "yes", "adults": 1, "children": 0,
 	})
 	if resp.StatusCode != http.StatusConflict {
 		t.Fatalf("submit to cancelled event: expected 409, got %d", resp.StatusCode)
 	}
-	resp.Body.Close()
+	_ = resp.Body.Close()
 }
 
 func TestListRsvps_RequiresMembership(t *testing.T) {
@@ -223,14 +222,13 @@ func TestListRsvps_RequiresMembership(t *testing.T) {
 	if resp.StatusCode != http.StatusForbidden {
 		t.Fatalf("non-member list rsvps: expected 403, got %d", resp.StatusCode)
 	}
-	resp.Body.Close()
-
+	_ = resp.Body.Close()
 	// Unauthenticated -> 401.
 	respUnauth := listRsvps(t, srv.URL, space, eventID, "")
 	if respUnauth.StatusCode != http.StatusUnauthorized {
 		t.Fatalf("unauthenticated list rsvps: expected 401, got %d", respUnauth.StatusCode)
 	}
-	respUnauth.Body.Close()
+	_ = respUnauth.Body.Close()
 }
 
 // updateRsvp PUTs a new body against an existing RSVP via the token.
@@ -286,8 +284,7 @@ func TestSubmitRsvp_OpenLinkRequiresSelfIdentifiedName(t *testing.T) {
 	if missing.StatusCode != http.StatusBadRequest {
 		t.Fatalf("open submit without name: expected 400, got %d", missing.StatusCode)
 	}
-	missing.Body.Close()
-
+	_ = missing.Body.Close()
 	// Blank name -> 400.
 	blank := doReq(t, http.MethodPost, srv.URL+"/v0/api4eventius/rsvp/"+token, "", map[string]any{
 		"status": "yes", "adults": 1, "children": 0, "selfIdentifiedName": "  ",
@@ -295,8 +292,7 @@ func TestSubmitRsvp_OpenLinkRequiresSelfIdentifiedName(t *testing.T) {
 	if blank.StatusCode != http.StatusBadRequest {
 		t.Fatalf("open submit with blank name: expected 400, got %d", blank.StatusCode)
 	}
-	blank.Body.Close()
-
+	_ = blank.Body.Close()
 	// With a name -> 201, recorded, invitationID empty.
 	resp := doReq(t, http.MethodPost, srv.URL+"/v0/api4eventius/rsvp/"+token, "", map[string]any{
 		"status": "yes", "adults": 2, "children": 0,
@@ -340,8 +336,7 @@ func TestSubmitRsvp_PerInviteeResubmitReplacesYesWithNo(t *testing.T) {
 	if first.StatusCode != http.StatusCreated {
 		t.Fatalf("first submit: expected 201, got %d", first.StatusCode)
 	}
-	first.Body.Close()
-
+	_ = first.Body.Close()
 	// Re-submit: no.
 	second := doReq(t, http.MethodPost, srv.URL+"/v0/api4eventius/rsvp/"+token, "", map[string]any{
 		"status": "no", "adults": 3, "children": 1,
@@ -349,8 +344,7 @@ func TestSubmitRsvp_PerInviteeResubmitReplacesYesWithNo(t *testing.T) {
 	if second.StatusCode != http.StatusCreated {
 		t.Fatalf("re-submit: expected 201, got %d", second.StatusCode)
 	}
-	second.Body.Close()
-
+	_ = second.Body.Close()
 	// Host sees exactly ONE RSVP for the invitation, now "no" with zero headcount.
 	list := decodeRsvpList(t, listRsvps(t, srv.URL, space, eventID, host))
 	if len(list) != 1 {
@@ -422,15 +416,14 @@ func TestUpdateRsvp_CancelledEvent409(t *testing.T) {
 	if cancel.StatusCode != http.StatusOK {
 		t.Fatalf("cancel event: expected 200, got %d", cancel.StatusCode)
 	}
-	cancel.Body.Close()
-
+	_ = cancel.Body.Close()
 	resp := updateRsvp(t, srv.URL, token, rsvpID, "", map[string]any{
 		"status": "no", "adults": 0, "children": 0,
 	})
 	if resp.StatusCode != http.StatusConflict {
 		t.Fatalf("update on cancelled event: expected 409, got %d", resp.StatusCode)
 	}
-	resp.Body.Close()
+	_ = resp.Body.Close()
 }
 
 // AC: rsvp-can-be-changed
@@ -449,7 +442,7 @@ func TestUpdateRsvp_UnknownRsvpID404(t *testing.T) {
 	if resp.StatusCode != http.StatusNotFound {
 		t.Fatalf("update unknown rsvpID: expected 404, got %d", resp.StatusCode)
 	}
-	resp.Body.Close()
+	_ = resp.Body.Close()
 }
 
 // Plan-time decision (c): an open-link responder re-POSTing with the SAME
@@ -490,8 +483,7 @@ func TestSubmitRsvp_OpenLinkResubmitSameNameUpdatesNotDuplicates(t *testing.T) {
 	if other.StatusCode != http.StatusCreated {
 		t.Fatalf("other open submit: expected 201, got %d", other.StatusCode)
 	}
-	other.Body.Close()
-
+	_ = other.Body.Close()
 	// Host sees exactly TWO responders: Jordan (updated to no, zero headcount) and Sam.
 	list := decodeRsvpList(t, listRsvps(t, srv.URL, space, eventID, host))
 	if len(list) != 2 {

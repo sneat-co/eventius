@@ -27,7 +27,7 @@ func TestCreateEvent_NegativeMinParticipantsRejects400(t *testing.T) {
 	if resp.StatusCode != http.StatusBadRequest {
 		t.Fatalf("createEvent with minParticipants=-1: expected 400, got %d", resp.StatusCode)
 	}
-	resp.Body.Close()
+	_ = resp.Body.Close()
 }
 
 // TestUpdateEvent_SetsMinParticipantsAndPersists verifies that updateEvent sets
@@ -78,8 +78,7 @@ func TestUpdateEvent_NegativeMinParticipantsRejects400(t *testing.T) {
 	if resp.StatusCode != http.StatusBadRequest {
 		t.Fatalf("updateEvent with minParticipants=-1: expected 400, got %d", resp.StatusCode)
 	}
-	resp.Body.Close()
-
+	_ = resp.Body.Close()
 	// Event unchanged.
 	e, err := store.Get(context.Background(), space, eventID)
 	if err != nil {

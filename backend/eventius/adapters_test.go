@@ -95,7 +95,7 @@ func TestRandomID_FormatAndUniqueness(t *testing.T) {
 			t.Fatalf("randomID length = %d, want %d (id=%q)", len(id), wantLen, id)
 		}
 		for _, c := range id {
-			if !((c >= '0' && c <= '9') || (c >= 'a' && c <= 'f')) {
+			if (c < '0' || c > '9') && (c < 'a' || c > 'f') {
 				t.Fatalf("randomID has non-hex char %q in %q", c, id)
 			}
 		}

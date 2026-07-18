@@ -21,7 +21,7 @@ func newSlotStore(t *testing.T) eventius.SlotStore {
 
 func decodeSlot(t *testing.T, resp *http.Response) map[string]any {
 	t.Helper()
-	defer resp.Body.Close()
+	defer func() { _ = resp.Body.Close() }()
 	var m map[string]any
 	if err := json.NewDecoder(resp.Body).Decode(&m); err != nil {
 		t.Fatalf("decode slot: %v", err)
@@ -31,7 +31,7 @@ func decodeSlot(t *testing.T, resp *http.Response) map[string]any {
 
 func decodeSlots(t *testing.T, resp *http.Response) []map[string]any {
 	t.Helper()
-	defer resp.Body.Close()
+	defer func() { _ = resp.Body.Close() }()
 	var out []map[string]any
 	if err := json.NewDecoder(resp.Body).Decode(&out); err != nil {
 		t.Fatalf("decode slots: %v", err)
@@ -101,8 +101,7 @@ func TestDefineSlot_RejectsNonHost(t *testing.T) {
 	if resp.StatusCode != http.StatusForbidden {
 		t.Fatalf("non-host define: expected 403, got %d", resp.StatusCode)
 	}
-	resp.Body.Close()
-
+	_ = resp.Body.Close()
 	// Nothing recorded.
 	listResp := doReq(t, http.MethodGet, slotsURL, host, nil)
 	if list := decodeSlots(t, listResp); len(list) != 0 {
@@ -162,8 +161,7 @@ func TestClaimSlot_PreventsDuplicatesAndReleaseReopens(t *testing.T) {
 	if dupResp.StatusCode != http.StatusConflict {
 		t.Fatalf("duplicate claim: expected 409, got %d", dupResp.StatusCode)
 	}
-	dupResp.Body.Close()
-
+	_ = dupResp.Body.Close()
 	after := decodeSlots(t, doReq(t, http.MethodGet, slotsURL, host, nil))
 	if by, ok := after[0]["claimedBy"].(map[string]any); !ok || by["ref"] != smith {
 		t.Fatalf("first claimant changed after rejected duplicate: %#v", after[0])
@@ -174,8 +172,7 @@ func TestClaimSlot_PreventsDuplicatesAndReleaseReopens(t *testing.T) {
 	if badRelease.StatusCode != http.StatusForbidden {
 		t.Fatalf("release by non-claimant: expected 403, got %d", badRelease.StatusCode)
 	}
-	badRelease.Body.Close()
-
+	_ = badRelease.Body.Close()
 	stillClaimed := decodeSlots(t, doReq(t, http.MethodGet, slotsURL, host, nil))
 	if _, claimedBy := stillClaimed[0]["claimedBy"]; !claimedBy {
 		t.Fatalf("slot wrongly reopened by non-claimant release: %#v", stillClaimed[0])
@@ -210,17 +207,17 @@ func TestSlotEndpoints_RejectNonMember(t *testing.T) {
 	if r := doReq(t, http.MethodGet, slotsURL, "stranger", nil); r.StatusCode != http.StatusForbidden {
 		t.Fatalf("non-member list: expected 403, got %d", r.StatusCode)
 	} else {
-		r.Body.Close()
+		_ = r.Body.Close()
 	}
 	if r := doReq(t, http.MethodPost, slotsURL+"/"+slotID+"/claim", "stranger", map[string]any{"ref": "x", "label": "X"}); r.StatusCode != http.StatusForbidden {
 		t.Fatalf("non-member claim: expected 403, got %d", r.StatusCode)
 	} else {
-		r.Body.Close()
+		_ = r.Body.Close()
 	}
 	if r := doReq(t, http.MethodPost, slotsURL+"/"+slotID+"/release", "stranger", map[string]any{"ref": "x"}); r.StatusCode != http.StatusForbidden {
 		t.Fatalf("non-member release: expected 403, got %d", r.StatusCode)
 	} else {
-		r.Body.Close()
+		_ = r.Body.Close()
 	}
 }
 
