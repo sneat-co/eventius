@@ -5,7 +5,7 @@ go 1.26
 require (
 	github.com/crediterra/money v0.3.1
 	github.com/dal-go/dalgo v0.62.2
-	github.com/sneat-co/ext-eventius/backend v0.0.0-20260716121507-46c42ba47fed
+	github.com/sneat-co/ext-eventius/backend v0.1.0
 	github.com/strongo/decimal v0.1.2
 )
 
