@@ -14,10 +14,20 @@ concurrency:
 
 jobs:
   # Backend and frontend run in parallel via shared reusable workflows.
+  # Backend runs strongo's Standard Go CI reusable workflow (lint · test · build)
+  # AND auto-tags the next backend/vX.Y.Z on push to main (conventional-commit
+  # version bump). Needs the org write PAT + contents: write for the tag push.
   backend:
-    uses: sneat-co/cicd/.github/workflows/go-ci.yml@main
+    uses: strongo/cicd/.github/workflows/workflow.yml@main
+    permissions:
+      contents: write
+    secrets:
+      GH_TOKEN: ${{ secrets.SNEAT_CI_READWRITE_TOKEN }}
     with:
-      working-directory: backend
+      working_directory: backend
+      GOPRIVATE: github.com/sneat-co
+      goprivate_git_host: github.com/sneat-co
+      tag_prefix: backend/v
 
   frontend:
     uses: sneat-co/cicd/.github/workflows/nx-ci.yml@main
