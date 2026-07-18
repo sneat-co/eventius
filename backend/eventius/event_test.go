@@ -161,7 +161,7 @@ func doReq(t *testing.T, method, url, bearer string, body any) *http.Response {
 
 func decodeEvent(t *testing.T, resp *http.Response) map[string]any {
 	t.Helper()
-	defer resp.Body.Close()
+	defer func() { _ = resp.Body.Close() }()
 	var m map[string]any
 	if err := json.NewDecoder(resp.Body).Decode(&m); err != nil {
 		t.Fatalf("decode response: %v", err)
@@ -238,7 +238,7 @@ func TestCreateEvent_RejectsEmptyTitleOrLocation(t *testing.T) {
 		if resp.StatusCode != http.StatusBadRequest {
 			t.Fatalf("expected 400 for %#v, got %d", body, resp.StatusCode)
 		}
-		resp.Body.Close()
+		_ = resp.Body.Close()
 	}
 }
 
@@ -253,7 +253,7 @@ func TestCreateEvent_RejectsNonMember(t *testing.T) {
 	if resp.StatusCode != http.StatusForbidden {
 		t.Fatalf("expected 403 for non-member, got %d", resp.StatusCode)
 	}
-	resp.Body.Close()
+	_ = resp.Body.Close()
 }
 
 func TestCreateEvent_RejectsUnauthenticated(t *testing.T) {
@@ -267,7 +267,7 @@ func TestCreateEvent_RejectsUnauthenticated(t *testing.T) {
 	if resp.StatusCode != http.StatusUnauthorized {
 		t.Fatalf("expected 401 unauthenticated, got %d", resp.StatusCode)
 	}
-	resp.Body.Close()
+	_ = resp.Body.Close()
 }
 
 // AC: only-host-edits
@@ -294,8 +294,7 @@ func TestOnlyHostEdits(t *testing.T) {
 	if bEdit.StatusCode != http.StatusForbidden {
 		t.Fatalf("B edit: expected 403, got %d", bEdit.StatusCode)
 	}
-	bEdit.Body.Close()
-
+	_ = bEdit.Body.Close()
 	if after, err := store.Get(context.Background(), space, eventID); err != nil {
 		t.Fatalf("store.Get: %v", err)
 	} else if !after.Start.Equal(origStart) {
@@ -307,8 +306,7 @@ func TestOnlyHostEdits(t *testing.T) {
 	if bCancel.StatusCode != http.StatusForbidden {
 		t.Fatalf("B cancel: expected 403, got %d", bCancel.StatusCode)
 	}
-	bCancel.Body.Close()
-
+	_ = bCancel.Body.Close()
 	if after, err := store.Get(context.Background(), space, eventID); err != nil {
 		t.Fatalf("store.Get: %v", err)
 	} else if after.Status != eventius.StatusActive {
@@ -353,5 +351,5 @@ func TestGetEvent_NotFound(t *testing.T) {
 	if resp.StatusCode != http.StatusNotFound {
 		t.Fatalf("expected 404, got %d", resp.StatusCode)
 	}
-	resp.Body.Close()
+	_ = resp.Body.Close()
 }

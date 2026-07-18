@@ -505,7 +505,7 @@ func (h *Handler) claimSlot(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	slot, err := h.slots.Claim(r.Context(), spaceID, eventID, slotID, SlotClaimant{Ref: body.Ref, Label: body.Label})
+	slot, err := h.slots.Claim(r.Context(), spaceID, eventID, slotID, SlotClaimant(body))
 	switch {
 	case errors.Is(err, ErrSlotNotFound):
 		writeError(w, http.StatusNotFound, "not_found", "slot not found")

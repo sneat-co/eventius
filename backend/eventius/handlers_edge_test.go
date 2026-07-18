@@ -38,13 +38,13 @@ func TestGetEvent_AuthAndMembershipGates(t *testing.T) {
 
 	// Unauthenticated -> 401.
 	if r := doReq(t, http.MethodGet, base, "", nil); r.StatusCode != http.StatusUnauthorized {
-		r.Body.Close()
+		_ = r.Body.Close()
 		t.Fatalf("unauthenticated get: expected 401, got %d", r.StatusCode)
 	}
 
 	// Authenticated non-member -> 403.
 	if r := doReq(t, http.MethodGet, base, stranger, nil); r.StatusCode != http.StatusForbidden {
-		r.Body.Close()
+		_ = r.Body.Close()
 		t.Fatalf("non-member get: expected 403, got %d", r.StatusCode)
 	}
 }
@@ -57,7 +57,7 @@ func TestGetEvent_UnknownEvent404(t *testing.T) {
 	if r.StatusCode != http.StatusNotFound {
 		t.Fatalf("get unknown event: expected 404, got %d", r.StatusCode)
 	}
-	r.Body.Close()
+	_ = r.Body.Close()
 }
 
 // --- updateEvent ---
@@ -100,10 +100,10 @@ func TestUpdateEvent_RejectsBlankTitleAndLocation(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			r := doReq(t, http.MethodPut, base, host, tc.body)
 			if r.StatusCode != http.StatusBadRequest {
-				r.Body.Close()
+				_ = r.Body.Close()
 				t.Fatalf("%s: expected 400, got %d", tc.name, r.StatusCode)
 			}
-			r.Body.Close()
+			_ = r.Body.Close()
 		})
 	}
 }
@@ -116,7 +116,7 @@ func TestUpdateEvent_InvalidJSON400(t *testing.T) {
 	if r.StatusCode != http.StatusBadRequest {
 		t.Fatalf("invalid JSON update: expected 400, got %d", r.StatusCode)
 	}
-	r.Body.Close()
+	_ = r.Body.Close()
 }
 
 func TestUpdateEvent_NonHost403(t *testing.T) {
@@ -134,7 +134,7 @@ func TestUpdateEvent_NonHost403(t *testing.T) {
 	if r.StatusCode != http.StatusForbidden {
 		t.Fatalf("non-host update: expected 403, got %d", r.StatusCode)
 	}
-	r.Body.Close()
+	_ = r.Body.Close()
 }
 
 // --- slot body validation ---
@@ -148,13 +148,12 @@ func TestDefineSlot_RejectsBlankLabelAndBadJSON(t *testing.T) {
 	if blank.StatusCode != http.StatusBadRequest {
 		t.Fatalf("blank slot label: expected 400, got %d", blank.StatusCode)
 	}
-	blank.Body.Close()
-
+	_ = blank.Body.Close()
 	bad := postRaw(t, http.MethodPost, base, host, "}{")
 	if bad.StatusCode != http.StatusBadRequest {
 		t.Fatalf("bad JSON slot: expected 400, got %d", bad.StatusCode)
 	}
-	bad.Body.Close()
+	_ = bad.Body.Close()
 }
 
 func TestClaimSlot_ValidationAndUnknownSlot(t *testing.T) {
@@ -168,8 +167,7 @@ func TestClaimSlot_ValidationAndUnknownSlot(t *testing.T) {
 	if missing.StatusCode != http.StatusBadRequest {
 		t.Fatalf("claim missing label: expected 400, got %d", missing.StatusCode)
 	}
-	missing.Body.Close()
-
+	_ = missing.Body.Close()
 	// Unknown slot -> 404.
 	unknown := doReq(t, http.MethodPost,
 		srvURL+"/v0/api4eventius/spaces/"+space+"/events/"+eventID+"/slots/no-such-slot/claim",
@@ -177,7 +175,7 @@ func TestClaimSlot_ValidationAndUnknownSlot(t *testing.T) {
 	if unknown.StatusCode != http.StatusNotFound {
 		t.Fatalf("claim unknown slot: expected 404, got %d", unknown.StatusCode)
 	}
-	unknown.Body.Close()
+	_ = unknown.Body.Close()
 }
 
 func TestReleaseSlot_RejectsMissingRef(t *testing.T) {
@@ -189,7 +187,7 @@ func TestReleaseSlot_RejectsMissingRef(t *testing.T) {
 	if r.StatusCode != http.StatusBadRequest {
 		t.Fatalf("release missing ref: expected 400, got %d", r.StatusCode)
 	}
-	r.Body.Close()
+	_ = r.Body.Close()
 }
 
 // --- listInvitations auth gate ---
@@ -202,7 +200,7 @@ func TestListInvitations_RejectsUnauthenticated(t *testing.T) {
 	if r.StatusCode != http.StatusUnauthorized {
 		t.Fatalf("unauthenticated list invitations: expected 401, got %d", r.StatusCode)
 	}
-	r.Body.Close()
+	_ = r.Body.Close()
 }
 
 // --- RSVP body decoder reject paths ---
@@ -218,8 +216,7 @@ func TestSubmitRsvp_RejectsInvalidJSONAndStatus(t *testing.T) {
 	if bad.StatusCode != http.StatusBadRequest {
 		t.Fatalf("malformed rsvp body: expected 400, got %d", bad.StatusCode)
 	}
-	bad.Body.Close()
-
+	_ = bad.Body.Close()
 	// Unknown status value -> 400.
 	wrong := doReq(t, http.MethodPost, endpoint, "", map[string]any{
 		"status": "perhaps", "selfIdentifiedName": "Jordan",
@@ -227,7 +224,7 @@ func TestSubmitRsvp_RejectsInvalidJSONAndStatus(t *testing.T) {
 	if wrong.StatusCode != http.StatusBadRequest {
 		t.Fatalf("invalid rsvp status: expected 400, got %d", wrong.StatusCode)
 	}
-	wrong.Body.Close()
+	_ = wrong.Body.Close()
 }
 
 // --- resolveToken invitee branch ---
@@ -263,7 +260,7 @@ func TestUpdateRsvp_UnknownToken404(t *testing.T) {
 	if r.StatusCode != http.StatusNotFound {
 		t.Fatalf("update via unknown token: expected 404, got %d", r.StatusCode)
 	}
-	r.Body.Close()
+	_ = r.Body.Close()
 }
 
 func TestUpdateRsvp_MalformedBody400(t *testing.T) {
@@ -280,7 +277,7 @@ func TestUpdateRsvp_MalformedBody400(t *testing.T) {
 	if r.StatusCode != http.StatusBadRequest {
 		t.Fatalf("update with malformed body: expected 400, got %d", r.StatusCode)
 	}
-	r.Body.Close()
+	_ = r.Body.Close()
 }
 
 // postRaw sends an arbitrary (possibly invalid) raw body, so the JSON-decode

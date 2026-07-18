@@ -93,7 +93,7 @@ func TestIssueInviteeLink_RejectsNonHost(t *testing.T) {
 	if resp.StatusCode != http.StatusForbidden {
 		t.Fatalf("non-host issue invitee link: expected 403, got %d", resp.StatusCode)
 	}
-	resp.Body.Close()
+	_ = resp.Body.Close()
 }
 
 func TestIssueInviteeLink_MissingInvitation(t *testing.T) {
@@ -107,7 +107,7 @@ func TestIssueInviteeLink_MissingInvitation(t *testing.T) {
 	if resp.StatusCode != http.StatusNotFound {
 		t.Fatalf("missing invitation: expected 404, got %d", resp.StatusCode)
 	}
-	resp.Body.Close()
+	_ = resp.Body.Close()
 }
 
 // AC: open-link-issued-and-anonymous
@@ -171,7 +171,7 @@ func TestIssueOpenLink_RejectsNonHost(t *testing.T) {
 	if resp.StatusCode != http.StatusForbidden {
 		t.Fatalf("non-host issue open link: expected 403, got %d", resp.StatusCode)
 	}
-	resp.Body.Close()
+	_ = resp.Body.Close()
 }
 
 func TestResolveToken_UnknownToken404(t *testing.T) {
@@ -183,7 +183,7 @@ func TestResolveToken_UnknownToken404(t *testing.T) {
 	if resp.StatusCode != http.StatusNotFound {
 		t.Fatalf("unknown token: expected 404, got %d", resp.StatusCode)
 	}
-	resp.Body.Close()
+	_ = resp.Body.Close()
 }
 
 // A cancelled event resolves with open=false so the form can stop accepting RSVPs.
@@ -202,8 +202,7 @@ func TestResolveToken_CancelledEventOpenFalse(t *testing.T) {
 	if cancel.StatusCode != http.StatusOK {
 		t.Fatalf("cancel event: expected 200, got %d", cancel.StatusCode)
 	}
-	cancel.Body.Close()
-
+	_ = cancel.Body.Close()
 	rc := resolve(t, srv.URL, token)
 	if rc["open"] != false {
 		t.Fatalf("cancelled event should resolve open=false, got %v", rc["open"])

@@ -101,8 +101,7 @@ func TestSubmitRsvp_AnonymousDoesNotEnrichGraph(t *testing.T) {
 	if resp.StatusCode != http.StatusCreated {
 		t.Fatalf("anonymous submit: expected 201, got %d", resp.StatusCode)
 	}
-	resp.Body.Close()
-
+	_ = resp.Body.Close()
 	if len(enricher.calls) != 0 {
 		t.Fatalf("anonymous submit must not record an attendance edge, got %#v", enricher.calls)
 	}

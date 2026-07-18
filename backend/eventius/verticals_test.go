@@ -28,8 +28,7 @@ func TestCreateEvent_CarriesVerticalAndLabel(t *testing.T) {
 	if resp.StatusCode != http.StatusCreated {
 		t.Fatalf("create with vertical: expected 201, got %d", resp.StatusCode)
 	}
-	resp.Body.Close()
-
+	_ = resp.Body.Close()
 	if len(happenings.calls) != 1 {
 		t.Fatalf("expected 1 happening create, got %d", len(happenings.calls))
 	}
@@ -58,7 +57,7 @@ func TestCreateEvent_RejectsUnknownVertical(t *testing.T) {
 	if resp.StatusCode != http.StatusBadRequest {
 		t.Fatalf("unknown vertical: expected 400, got %d", resp.StatusCode)
 	}
-	resp.Body.Close()
+	_ = resp.Body.Close()
 }
 
 // A create without a vertical is a plain engine event (allowed).
@@ -75,7 +74,7 @@ func TestCreateEvent_NoVerticalIsAllowed(t *testing.T) {
 	if resp.StatusCode != http.StatusCreated {
 		t.Fatalf("no-vertical create: expected 201, got %d", resp.StatusCode)
 	}
-	resp.Body.Close()
+	_ = resp.Body.Close()
 }
 
 // AC: vertical-declares-identity-mode (rsvp-express umbrella)
