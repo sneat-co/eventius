@@ -5,7 +5,7 @@ go 1.26
 require (
 	github.com/crediterra/money v0.3.1
 	github.com/dal-go/dalgo v0.63.0
-	github.com/sneat-co/ext-eventius/backend v0.1.0
+	github.com/sneat-co/ext-eventius/backend v0.1.1
 	github.com/sneat-co/sneat-core-modules v0.53.4
 	github.com/sneat-co/sneat-go-core v0.60.3
 	github.com/sneat-co/sneat-translations v0.9.7

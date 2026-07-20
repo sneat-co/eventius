@@ -22,7 +22,7 @@ jobs:
         run: |
           set -euo pipefail
           set +e
-          violations="$(git grep -nE '"github\.com/sneat-co/sneat-go/|"github\.com/bots-go-framework|"github\.com/sneat-co/calendarius/backend' -- ':(glob)backend/**/*.go' 2>&1)"
+          violations="$(git grep -nE '"github\.com/sneat-co/sneat-go/|"github\.com/sneat-co/sneat-bots/|"github\.com/bots-go-framework' -- ':(glob)backend/**/*.go' 2>&1)"
           status=$?
           set -e
           if [ "$status" -eq 0 ]; then
@@ -31,6 +31,22 @@ jobs:
           fi
           if [ "$status" -ne 1 ]; then
             printf '%s\n' "$violations" >&2
+            exit "$status"
+          fi
+
+          set +e
+          backend_imports="$(git grep -nE '"github\.com/sneat-co/[^" ]+/backend' -- ':(glob)backend/**/*.go' 2>&1)"
+          status=$?
+          set -e
+          if [ "$status" -eq 0 ]; then
+            unexpected="$(printf '%s\n' "$backend_imports" | grep -vE '"github\.com/sneat-co/(eventius|ext-eventius)/backend' || true)"
+            if [ -n "$unexpected" ]; then
+              printf '%s\n' "$unexpected" >&2
+              echo 'Eventius backend may import only itself and ext-eventius contracts.' >&2
+              exit 1
+            fi
+          elif [ "$status" -ne 1 ]; then
+            printf '%s\n' "$backend_imports" >&2
             exit "$status"
           fi
 
