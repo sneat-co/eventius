@@ -1,4 +1,8 @@
-# eventius backend
+# Eventius backend
+
+This module owns Eventius domain and application integration. Bot delivery is
+implemented in `github.com/sneat-co/sneat-bots/extensions/eventius`; host-only
+Calendarius, identity, and provider bindings are supplied by Sneat-Go ports.
 
 Go service for eventius. Module path: `github.com/sneat-co/eventius/backend`
 (the module is rooted here in `backend/`, not at the repo root).
