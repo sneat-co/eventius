@@ -7,7 +7,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/dal-go/dalgo/adapters/dalgo2memory"
+	"github.com/sneat-co/sneat-go-core/sneatcoretesting"
 
 	"github.com/sneat-co/eventius/backend/eventius"
 )
@@ -16,7 +16,7 @@ import (
 // AttentionStore so the recomputeAttention path can be exercised.
 func newServerWithAttentionStore(t *testing.T, members map[string]bool, clk *fixedClock) (*httptest.Server, eventius.EventStore, eventius.AttentionStore) {
 	t.Helper()
-	db := dalgo2memory.NewDB()
+	db := sneatcoretesting.NewMemoryDB()
 	store := eventius.NewDalgoStore(db)
 	attStore := eventius.NewDalgoAttentionStore(db)
 	h := eventius.NewHandler(

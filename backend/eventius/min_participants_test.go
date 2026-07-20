@@ -6,7 +6,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/dal-go/dalgo/adapters/dalgo2memory"
+	"github.com/sneat-co/sneat-go-core/sneatcoretesting"
 
 	"github.com/sneat-co/eventius/backend/eventius"
 )
@@ -95,7 +95,7 @@ func TestListUpcoming_FiltersByHorizon(t *testing.T) {
 	now := time.Date(2026, 7, 1, 0, 0, 0, 0, time.UTC)
 
 	ctx := context.Background()
-	db := dalgo2memory.NewDB()
+	db := sneatcoretesting.NewMemoryDB()
 	store := eventius.NewDalgoStore(db)
 
 	// Event starting tomorrow (within 30d horizon).

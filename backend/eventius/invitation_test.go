@@ -8,7 +8,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/dal-go/dalgo/adapters/dalgo2memory"
+	"github.com/sneat-co/sneat-go-core/sneatcoretesting"
 
 	"github.com/sneat-co/eventius/backend/eventius"
 )
@@ -16,7 +16,7 @@ import (
 // newInvitationStore returns an InvitationStore backed by a fresh in-memory DB.
 func newInvitationStore(t *testing.T) (eventius.InvitationStore, eventius.EventStore) {
 	t.Helper()
-	db := dalgo2memory.NewDB()
+	db := sneatcoretesting.NewMemoryDB()
 	return eventius.NewDalgoInvitationStore(db), eventius.NewDalgoStore(db)
 }
 

@@ -8,7 +8,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/dal-go/dalgo/adapters/dalgo2memory"
+	"github.com/sneat-co/sneat-go-core/sneatcoretesting"
 
 	"github.com/sneat-co/eventius/backend/eventius"
 )
@@ -89,7 +89,7 @@ func TestListOpenAttention_ReturnsItems(t *testing.T) {
 	clk := &fixedClock{t: now}
 	members := map[string]bool{host + "@" + space: true}
 
-	db := dalgo2memory.NewDB()
+	db := sneatcoretesting.NewMemoryDB()
 	store := eventius.NewDalgoStore(db)
 	attStore := eventius.NewDalgoAttentionStore(db)
 
