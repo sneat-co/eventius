@@ -6,7 +6,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/dal-go/dalgo/adapters/dalgo2memory"
+	"github.com/sneat-co/sneat-go-core/sneatcoretesting"
 
 	"github.com/sneat-co/eventius/backend/eventius"
 )
@@ -214,7 +214,7 @@ func TestResolveToken_CancelledEventOpenFalse(t *testing.T) {
 // alone, and reports ErrLinkNotFound for an unknown token.
 func TestLinkStore_GetOrCreate_IdempotentAndResolveByToken(t *testing.T) {
 	const space, event, inv = "spaceA", "ev1", "i1"
-	db := dalgo2memory.NewDB()
+	db := sneatcoretesting.NewMemoryDB()
 	store := eventius.NewDalgoLinkStore(db)
 	ctx := context.Background()
 

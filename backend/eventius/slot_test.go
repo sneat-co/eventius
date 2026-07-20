@@ -8,7 +8,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/dal-go/dalgo/adapters/dalgo2memory"
+	"github.com/sneat-co/sneat-go-core/sneatcoretesting"
 
 	"github.com/sneat-co/eventius/backend/eventius"
 )
@@ -16,7 +16,7 @@ import (
 // newSlotStore returns a SlotStore backed by a fresh in-memory DB.
 func newSlotStore(t *testing.T) eventius.SlotStore {
 	t.Helper()
-	return eventius.NewDalgoSlotStore(dalgo2memory.NewDB())
+	return eventius.NewDalgoSlotStore(sneatcoretesting.NewMemoryDB())
 }
 
 func decodeSlot(t *testing.T, resp *http.Response) map[string]any {

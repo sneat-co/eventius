@@ -9,7 +9,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/dal-go/dalgo/adapters/dalgo2memory"
+	"github.com/sneat-co/sneat-go-core/sneatcoretesting"
 
 	"github.com/sneat-co/eventius/backend/eventius"
 )
@@ -63,7 +63,7 @@ func newTestServerWithEnricher(t *testing.T, members map[string]bool, clk *fixed
 // vertical/label onto the happening spec.
 func newTestServerWithHappenings(t *testing.T, members map[string]bool, clk *fixedClock) (*httptest.Server, eventius.EventStore, *spyEnricher, *fakeHappeningCreator) {
 	t.Helper()
-	db := dalgo2memory.NewDB()
+	db := sneatcoretesting.NewMemoryDB()
 	store := eventius.NewDalgoStore(db)
 	invitations := eventius.NewDalgoInvitationStore(db)
 	slots := eventius.NewDalgoSlotStore(db)
@@ -180,7 +180,7 @@ func decodeEvent(t *testing.T, resp *http.Response) map[string]any {
 func TestCreateEvent_CreatesHappening(t *testing.T) {
 	const host, space = "hostA", "spaceA"
 	clk := &fixedClock{t: time.Date(2026, 6, 18, 12, 0, 0, 0, time.UTC)}
-	db := dalgo2memory.NewDB()
+	db := sneatcoretesting.NewMemoryDB()
 	happenings := &fakeHappeningCreator{ids: func() string { return "hap-1" }}
 	h := eventius.NewHandler(
 		eventius.NewDalgoStore(db), eventius.NewDalgoInvitationStore(db), eventius.NewDalgoSlotStore(db),

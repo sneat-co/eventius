@@ -5,14 +5,14 @@ import (
 	"testing"
 	"time"
 
-	"github.com/dal-go/dalgo/adapters/dalgo2memory"
+	"github.com/sneat-co/sneat-go-core/sneatcoretesting"
 
 	"github.com/sneat-co/eventius/backend/eventius"
 )
 
 func TestDalgoAttentionStore_CreateAndListByEvent(t *testing.T) {
 	ctx := context.Background()
-	db := dalgo2memory.NewDB()
+	db := sneatcoretesting.NewMemoryDB()
 	store := eventius.NewDalgoAttentionStore(db)
 
 	now := time.Date(2026, 7, 16, 12, 0, 0, 0, time.UTC)
@@ -52,7 +52,7 @@ func TestDalgoAttentionStore_CreateAndListByEvent(t *testing.T) {
 
 func TestDalgoAttentionStore_ListOpenBySpace(t *testing.T) {
 	ctx := context.Background()
-	db := dalgo2memory.NewDB()
+	db := sneatcoretesting.NewMemoryDB()
 	store := eventius.NewDalgoAttentionStore(db)
 
 	now := time.Date(2026, 7, 16, 12, 0, 0, 0, time.UTC)
@@ -92,7 +92,7 @@ func TestDalgoAttentionStore_ListOpenBySpace(t *testing.T) {
 
 func TestDalgoAttentionStore_ResolveAttention(t *testing.T) {
 	ctx := context.Background()
-	db := dalgo2memory.NewDB()
+	db := sneatcoretesting.NewMemoryDB()
 	store := eventius.NewDalgoAttentionStore(db)
 
 	now := time.Date(2026, 7, 16, 12, 0, 0, 0, time.UTC)
@@ -136,7 +136,7 @@ func TestDalgoAttentionStore_ResolveAttention(t *testing.T) {
 
 func TestDalgoAttentionStore_ResolveNoOp(t *testing.T) {
 	ctx := context.Background()
-	db := dalgo2memory.NewDB()
+	db := sneatcoretesting.NewMemoryDB()
 	store := eventius.NewDalgoAttentionStore(db)
 
 	// Resolving a non-existent item should not error.
