@@ -18,8 +18,21 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Enforce implementation dependency direction
+        shell: bash
         run: |
-          ! rg -n '"github\.com/sneat-co/sneat-go/|"github\.com/bots-go-framework|"github\.com/sneat-co/calendarius/backend' backend --glob '*.go'
+          set -euo pipefail
+          set +e
+          violations="$(git grep -nE '"github\.com/sneat-co/sneat-go/|"github\.com/bots-go-framework|"github\.com/sneat-co/calendarius/backend' -- ':(glob)backend/**/*.go' 2>&1)"
+          status=$?
+          set -e
+          if [ "$status" -eq 0 ]; then
+            printf '%s\n' "$violations" >&2
+            exit 1
+          fi
+          if [ "$status" -ne 1 ]; then
+            printf '%s\n' "$violations" >&2
+            exit "$status"
+          fi
 
   # Backend and frontend run in parallel via shared reusable workflows.
   # Backend runs strongo's Standard Go CI reusable workflow (lint · test · build)
@@ -37,6 +50,8 @@ jobs:
       GOPRIVATE: github.com/sneat-co
       goprivate_git_host: github.com/sneat-co
       tag_prefix: backend/v
+      # Measured after the extraction; this floor must only move upward.
+      min_test_coverage_percent: 82
 
   frontend:
     uses: sneat-co/cicd/.github/workflows/nx-ci.yml@main
