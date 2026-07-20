@@ -13,11 +13,20 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  architecture:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Enforce implementation dependency direction
+        run: |
+          ! rg -n '"github\.com/sneat-co/sneat-go/|"github\.com/bots-go-framework|"github\.com/sneat-co/calendarius/backend' backend --glob '*.go'
+
   # Backend and frontend run in parallel via shared reusable workflows.
   # Backend runs strongo's Standard Go CI reusable workflow (lint · test · build)
   # AND auto-tags the next backend/vX.Y.Z on push to main (conventional-commit
   # version bump). Needs the org write PAT + contents: write for the tag push.
   backend:
+    needs: architecture
     uses: strongo/cicd/.github/workflows/workflow.yml@main
     permissions:
       contents: write
