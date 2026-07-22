@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"github.com/dal-go/dalgo/dal"
+	"github.com/dal-go/record"
 )
 
 // invitationsCollection is the child collection of an event holding its
@@ -56,8 +57,8 @@ func invitationsCollectionRef(spaceID, eventID string) dal.CollectionRef {
 
 // invitationKey builds the dalgo key for one invitation at
 // /spaces/{spaceID}/ext/eventius/events/{eventID}/invitations/{invitationID}.
-func invitationKey(spaceID, eventID, invitationID string) *dal.Key {
-	return dal.NewKeyWithParentAndID(eventKey(spaceID, eventID), invitationsCollection, invitationID)
+func invitationKey(spaceID, eventID, invitationID string) *record.Key {
+	return record.NewKeyWithParentAndID(eventKey(spaceID, eventID), invitationsCollection, invitationID)
 }
 
 type dalgoInvitationStore struct {
@@ -73,7 +74,7 @@ func NewDalgoInvitationStore(db dal.DB) InvitationStore {
 func (s *dalgoInvitationStore) Create(ctx context.Context, spaceID, eventID string, inv Invitation) error {
 	dbo := toInvitationDBO(spaceID, eventID, inv)
 	return s.db.RunReadwriteTransaction(ctx, func(ctx context.Context, tx dal.ReadwriteTransaction) error {
-		rec := dal.NewRecordWithData(invitationKey(spaceID, eventID, inv.ID), &dbo)
+		rec := record.NewRecordWithData(invitationKey(spaceID, eventID, inv.ID), &dbo)
 		if err := tx.Set(ctx, rec); err != nil {
 			return fmt.Errorf("failed to persist invitation: %w", err)
 		}
@@ -84,9 +85,9 @@ func (s *dalgoInvitationStore) Create(ctx context.Context, spaceID, eventID stri
 func (s *dalgoInvitationStore) Get(ctx context.Context, spaceID, eventID, invitationID string) (Invitation, error) {
 	var dbo invitationDBO
 	err := s.db.RunReadonlyTransaction(ctx, func(ctx context.Context, tx dal.ReadTransaction) error {
-		rec := dal.NewRecordWithData(invitationKey(spaceID, eventID, invitationID), &dbo)
+		rec := record.NewRecordWithData(invitationKey(spaceID, eventID, invitationID), &dbo)
 		if err := tx.Get(ctx, rec); err != nil {
-			if dal.IsNotFound(err) {
+			if record.IsNotFound(err) {
 				return ErrInvitationNotFound
 			}
 			return fmt.Errorf("failed to read invitation: %w", err)
@@ -106,8 +107,8 @@ func (s *dalgoInvitationStore) ListByEvent(ctx context.Context, spaceID, eventID
 	q := dal.From(invitationsCollectionRef(spaceID, eventID)).NewQuery().
 		WhereField("spaceID", dal.Equal, spaceID).
 		WhereField("eventID", dal.Equal, eventID).
-		SelectIntoRecord(func() dal.Record {
-			return dal.NewRecordWithIncompleteKey(invitationsCollection, reflect.String, new(invitationDBO))
+		SelectIntoRecord(func() record.Record {
+			return record.NewRecordWithIncompleteKey(invitationsCollection, reflect.String, new(invitationDBO))
 		})
 
 	records, err := dal.ExecuteQueryAndReadAllToRecords(ctx, q, s.db)

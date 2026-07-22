@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"github.com/dal-go/dalgo/dal"
+	"github.com/dal-go/record"
 )
 
 // attentionCollection is the child collection of the space module holding
@@ -54,16 +55,16 @@ func (d attentionDBO) toItem() AttentionItem {
 
 // attentionKey builds the dalgo key for an attention item at
 // /spaces/{spaceID}/ext/eventius/attention/{itemID}.
-func attentionKey(spaceID, itemID string) *dal.Key {
-	spaceKey := dal.NewKeyWithID(spacesCollection, spaceID)
-	moduleKey := dal.NewKeyWithParentAndID(spaceKey, extCollection, moduleID)
-	return dal.NewKeyWithParentAndID(moduleKey, attentionCollection, itemID)
+func attentionKey(spaceID, itemID string) *record.Key {
+	spaceKey := record.NewKeyWithID(spacesCollection, spaceID)
+	moduleKey := record.NewKeyWithParentAndID(spaceKey, extCollection, moduleID)
+	return record.NewKeyWithParentAndID(moduleKey, attentionCollection, itemID)
 }
 
 // attentionCollectionRef is the dalgo collection ref for a space's attention items.
 func attentionCollectionRef(spaceID string) dal.CollectionRef {
-	spaceKey := dal.NewKeyWithID(spacesCollection, spaceID)
-	moduleKey := dal.NewKeyWithParentAndID(spaceKey, extCollection, moduleID)
+	spaceKey := record.NewKeyWithID(spacesCollection, spaceID)
+	moduleKey := record.NewKeyWithParentAndID(spaceKey, extCollection, moduleID)
 	return dal.NewCollectionRef(attentionCollection, "", moduleKey)
 }
 
@@ -80,7 +81,7 @@ func NewDalgoAttentionStore(db dal.DB) AttentionStore {
 func (s *dalgoAttentionStore) CreateAttention(ctx context.Context, item AttentionItem) error {
 	dbo := toAttentionDBO(item)
 	return s.db.RunReadwriteTransaction(ctx, func(ctx context.Context, tx dal.ReadwriteTransaction) error {
-		rec := dal.NewRecordWithData(attentionKey(item.SpaceID, item.ID), &dbo)
+		rec := record.NewRecordWithData(attentionKey(item.SpaceID, item.ID), &dbo)
 		if err := tx.Set(ctx, rec); err != nil {
 			return fmt.Errorf("failed to persist attention item: %w", err)
 		}
@@ -100,7 +101,7 @@ func (s *dalgoAttentionStore) ResolveAttention(ctx context.Context, spaceID, eve
 			item.ResolvedAt = &t
 			dbo := toAttentionDBO(item)
 			if err := s.db.RunReadwriteTransaction(ctx, func(ctx context.Context, tx dal.ReadwriteTransaction) error {
-				rec := dal.NewRecordWithData(attentionKey(spaceID, item.ID), &dbo)
+				rec := record.NewRecordWithData(attentionKey(spaceID, item.ID), &dbo)
 				return tx.Set(ctx, rec)
 			}); err != nil {
 				return fmt.Errorf("failed to resolve attention item %s: %w", item.ID, err)
@@ -141,8 +142,8 @@ func (s *dalgoAttentionStore) ListOpenBySpace(ctx context.Context, spaceID strin
 func (s *dalgoAttentionStore) listAll(ctx context.Context, spaceID string) ([]AttentionItem, error) {
 	q := dal.From(attentionCollectionRef(spaceID)).NewQuery().
 		WhereField("spaceID", dal.Equal, spaceID).
-		SelectIntoRecord(func() dal.Record {
-			return dal.NewRecordWithIncompleteKey(attentionCollection, reflect.String, new(attentionDBO))
+		SelectIntoRecord(func() record.Record {
+			return record.NewRecordWithIncompleteKey(attentionCollection, reflect.String, new(attentionDBO))
 		})
 
 	records, err := dal.ExecuteQueryAndReadAllToRecords(ctx, q, s.db)

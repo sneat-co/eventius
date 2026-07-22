@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"github.com/dal-go/dalgo/dal"
+	"github.com/dal-go/record"
 )
 
 // rsvpsCollection is the child collection of an event holding its RSVPs:
@@ -73,8 +74,8 @@ func rsvpsCollectionRef(spaceID, eventID string) dal.CollectionRef {
 
 // rsvpKey builds the dalgo key for one RSVP at
 // /spaces/{spaceID}/ext/eventius/events/{eventID}/rsvps/{rsvpID}.
-func rsvpKey(spaceID, eventID, rsvpID string) *dal.Key {
-	return dal.NewKeyWithParentAndID(eventKey(spaceID, eventID), rsvpsCollection, rsvpID)
+func rsvpKey(spaceID, eventID, rsvpID string) *record.Key {
+	return record.NewKeyWithParentAndID(eventKey(spaceID, eventID), rsvpsCollection, rsvpID)
 }
 
 type dalgoRsvpStore struct {
@@ -89,7 +90,7 @@ func NewDalgoRsvpStore(db dal.DB) RsvpStore {
 func (s *dalgoRsvpStore) Create(ctx context.Context, spaceID, eventID string, rsvp Rsvp) error {
 	dbo := toRsvpDBO(spaceID, eventID, rsvp)
 	return s.db.RunReadwriteTransaction(ctx, func(ctx context.Context, tx dal.ReadwriteTransaction) error {
-		rec := dal.NewRecordWithData(rsvpKey(spaceID, eventID, rsvp.ID), &dbo)
+		rec := record.NewRecordWithData(rsvpKey(spaceID, eventID, rsvp.ID), &dbo)
 		if err := tx.Set(ctx, rec); err != nil {
 			return fmt.Errorf("failed to persist rsvp: %w", err)
 		}
@@ -100,9 +101,9 @@ func (s *dalgoRsvpStore) Create(ctx context.Context, spaceID, eventID string, rs
 func (s *dalgoRsvpStore) Get(ctx context.Context, spaceID, eventID, rsvpID string) (Rsvp, error) {
 	var dbo rsvpDBO
 	err := s.db.RunReadonlyTransaction(ctx, func(ctx context.Context, tx dal.ReadTransaction) error {
-		rec := dal.NewRecordWithData(rsvpKey(spaceID, eventID, rsvpID), &dbo)
+		rec := record.NewRecordWithData(rsvpKey(spaceID, eventID, rsvpID), &dbo)
 		if err := tx.Get(ctx, rec); err != nil {
-			if dal.IsNotFound(err) {
+			if record.IsNotFound(err) {
 				return ErrRsvpNotFound
 			}
 			return fmt.Errorf("failed to read rsvp: %w", err)
@@ -123,9 +124,9 @@ func (s *dalgoRsvpStore) Update(ctx context.Context, spaceID, eventID string, rs
 	return s.db.RunReadwriteTransaction(ctx, func(ctx context.Context, tx dal.ReadwriteTransaction) error {
 		// Confirm the RSVP exists before replacing it so an unknown id is reported
 		// as ErrRsvpNotFound rather than silently created.
-		existing := dal.NewRecordWithData(rsvpKey(spaceID, eventID, rsvp.ID), &rsvpDBO{})
+		existing := record.NewRecordWithData(rsvpKey(spaceID, eventID, rsvp.ID), &rsvpDBO{})
 		if err := tx.Get(ctx, existing); err != nil {
-			if dal.IsNotFound(err) {
+			if record.IsNotFound(err) {
 				return ErrRsvpNotFound
 			}
 			return fmt.Errorf("failed to read rsvp: %w", err)
@@ -133,7 +134,7 @@ func (s *dalgoRsvpStore) Update(ctx context.Context, spaceID, eventID string, rs
 		if !existing.Exists() {
 			return ErrRsvpNotFound
 		}
-		rec := dal.NewRecordWithData(rsvpKey(spaceID, eventID, rsvp.ID), &dbo)
+		rec := record.NewRecordWithData(rsvpKey(spaceID, eventID, rsvp.ID), &dbo)
 		if err := tx.Set(ctx, rec); err != nil {
 			return fmt.Errorf("failed to persist rsvp: %w", err)
 		}
@@ -145,8 +146,8 @@ func (s *dalgoRsvpStore) ListByEvent(ctx context.Context, spaceID, eventID strin
 	q := dal.From(rsvpsCollectionRef(spaceID, eventID)).NewQuery().
 		WhereField("spaceID", dal.Equal, spaceID).
 		WhereField("eventID", dal.Equal, eventID).
-		SelectIntoRecord(func() dal.Record {
-			return dal.NewRecordWithIncompleteKey(rsvpsCollection, reflect.String, new(rsvpDBO))
+		SelectIntoRecord(func() record.Record {
+			return record.NewRecordWithIncompleteKey(rsvpsCollection, reflect.String, new(rsvpDBO))
 		})
 
 	records, err := dal.ExecuteQueryAndReadAllToRecords(ctx, q, s.db)

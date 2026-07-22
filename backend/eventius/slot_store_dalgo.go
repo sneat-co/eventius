@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"github.com/dal-go/dalgo/dal"
+	"github.com/dal-go/record"
 )
 
 // slotsCollection is the child collection of an event holding its bring-along
@@ -56,8 +57,8 @@ func slotsCollectionRef(spaceID, eventID string) dal.CollectionRef {
 
 // slotKey builds the dalgo key for one slot at
 // /spaces/{spaceID}/ext/eventius/events/{eventID}/slots/{slotID}.
-func slotKey(spaceID, eventID, slotID string) *dal.Key {
-	return dal.NewKeyWithParentAndID(eventKey(spaceID, eventID), slotsCollection, slotID)
+func slotKey(spaceID, eventID, slotID string) *record.Key {
+	return record.NewKeyWithParentAndID(eventKey(spaceID, eventID), slotsCollection, slotID)
 }
 
 type dalgoSlotStore struct {
@@ -72,7 +73,7 @@ func NewDalgoSlotStore(db dal.DB) SlotStore {
 func (s *dalgoSlotStore) Create(ctx context.Context, spaceID, eventID string, slot BringAlongSlot) error {
 	dbo := toSlotDBO(spaceID, eventID, slot)
 	return s.db.RunReadwriteTransaction(ctx, func(ctx context.Context, tx dal.ReadwriteTransaction) error {
-		rec := dal.NewRecordWithData(slotKey(spaceID, eventID, slot.ID), &dbo)
+		rec := record.NewRecordWithData(slotKey(spaceID, eventID, slot.ID), &dbo)
 		if err := tx.Set(ctx, rec); err != nil {
 			return fmt.Errorf("failed to persist slot: %w", err)
 		}
@@ -84,8 +85,8 @@ func (s *dalgoSlotStore) ListByEvent(ctx context.Context, spaceID, eventID strin
 	q := dal.From(slotsCollectionRef(spaceID, eventID)).NewQuery().
 		WhereField("spaceID", dal.Equal, spaceID).
 		WhereField("eventID", dal.Equal, eventID).
-		SelectIntoRecord(func() dal.Record {
-			return dal.NewRecordWithIncompleteKey(slotsCollection, reflect.String, new(slotDBO))
+		SelectIntoRecord(func() record.Record {
+			return record.NewRecordWithIncompleteKey(slotsCollection, reflect.String, new(slotDBO))
 		})
 
 	records, err := dal.ExecuteQueryAndReadAllToRecords(ctx, q, s.db)
@@ -108,9 +109,9 @@ func (s *dalgoSlotStore) ListByEvent(ctx context.Context, spaceID, eventID strin
 func (s *dalgoSlotStore) Claim(ctx context.Context, spaceID, eventID, slotID string, claimant SlotClaimant) (BringAlongSlot, error) {
 	var dbo slotDBO
 	err := s.db.RunReadwriteTransaction(ctx, func(ctx context.Context, tx dal.ReadwriteTransaction) error {
-		rec := dal.NewRecordWithData(slotKey(spaceID, eventID, slotID), &dbo)
+		rec := record.NewRecordWithData(slotKey(spaceID, eventID, slotID), &dbo)
 		if err := tx.Get(ctx, rec); err != nil {
-			if dal.IsNotFound(err) {
+			if record.IsNotFound(err) {
 				return ErrSlotNotFound
 			}
 			return fmt.Errorf("failed to read slot: %w", err)
@@ -140,9 +141,9 @@ func (s *dalgoSlotStore) Claim(ctx context.Context, spaceID, eventID, slotID str
 func (s *dalgoSlotStore) Release(ctx context.Context, spaceID, eventID, slotID, ref string) (BringAlongSlot, error) {
 	var dbo slotDBO
 	err := s.db.RunReadwriteTransaction(ctx, func(ctx context.Context, tx dal.ReadwriteTransaction) error {
-		rec := dal.NewRecordWithData(slotKey(spaceID, eventID, slotID), &dbo)
+		rec := record.NewRecordWithData(slotKey(spaceID, eventID, slotID), &dbo)
 		if err := tx.Get(ctx, rec); err != nil {
-			if dal.IsNotFound(err) {
+			if record.IsNotFound(err) {
 				return ErrSlotNotFound
 			}
 			return fmt.Errorf("failed to read slot: %w", err)
