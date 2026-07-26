@@ -3,91 +3,77 @@ import "@typespec/http";
 using Http;
 
 /**
- * Eventius invitations API (Task 2).
+ * Canonical Eventius invitation API.
  *
- * The host adds invitees to an event by referencing things that already exist
- * in Sneat — a `family` (a `spaceus` space of type family) or a `person` (a
- * `contactus` contact). An invitation stores ONLY the referenced identifier;
- * it never copies the invitee's name or contact details.
- *
- * Persisted at
- * `/spaces/{spaceID}/ext/eventius/events/{eventID}/invitations/{invitationID}`.
- *
- * Verifies backstage feature `eventius-mvp`:
- *   - REQ:invite-from-contacts (AC: invite-family-from-contacts)
- *
- * Auth: bearer; adding/listing invitees is host-only (caller == event creator).
+ * Invitations are generic Invitus `Invite` records targeted at an Eventius
+ * event Happening. Eventius orchestrates authorization and event context; it
+ * does not persist an Eventius-local invitation record. An invitation ID is
+ * distinct from the Event/Happening ID and from an RSVP response ID.
  */
-@route("/v0/api4eventius")
-namespace Eventius.Api4Eventius;
+@route("/v1/api4eventius")
+namespace Eventius.Api4EventiusV1;
 
-/** Whether an invitation targets a whole family (space) or a single person. */
-enum InviteeType {
-  /** A `spaceus` space of type `family`, referenced by `familySpaceID`. */
-  family,
-
-  /** A `contactus` contact, referenced by `contactID`. */
-  person,
+/** `personal` targets one known user; `open` is shareable. */
+enum InvitationKind {
+  personal,
+  open,
 }
 
-/**
- * An invitation of a family or person to an event. References the invitee by
- * identifier only — Sneat (`spaceus`/`contactus`) stays the source of truth for
- * the invitee's name and details.
- */
+/** Lifecycle projected from canonical Invitus state. */
+enum InvitationStatus {
+  active,
+  revoked,
+  expired,
+}
+
+/** An Eventius view of one canonical Invitus invitation. */
 model Invitation {
-  /** Invitation id, unique within its event. */
-  id: string;
+  id: InvitationID;
+  spaceID: SpaceID;
+  eventID: EventID;
+  kind: InvitationKind;
+  status: InvitationStatus;
+  createdBy: UserID;
 
-  /** Discriminates which reference field is populated. */
-  inviteeType: InviteeType;
-
-  /** Set when `inviteeType == family`: the invited family's space id. */
-  familySpaceID?: SpaceID;
-
-  /** Set when `inviteeType == person`: the invited contact's id. */
-  contactID?: ContactID;
-
-  /** Audit: when the invitation was added (RFC3339). */
+  /** Present only for a personal invitation. */
+  inviteeUserID?: UserID;
   createdAt: utcDateTime;
+  expiresAt?: utcDateTime;
+  goingCount?: int32;
+  maybeCount?: int32;
+  declinedCount?: int32;
 }
 
-/**
- * Body to add one invitee. Exactly one of `familySpaceID` / `contactID` MUST be
- * set, matching `inviteeType`. No name or contact detail is sent — only the id.
- */
-model AddInviteeRequest {
-  inviteeType: InviteeType;
-  familySpaceID?: SpaceID;
-  contactID?: ContactID;
+/** Creates a personal invite when `inviteeUserID` is set, otherwise an open invite. */
+model CreateInviteRequest {
+  requestID: RequestID;
+  inviteeUserID?: UserID;
+}
+
+/** The authenticated invitee's event and current answer, if one exists. */
+model InvitationContext {
+  invite: Invitation;
+  event: Event;
+  response?: InviteResponse;
 }
 
 @tag("invitations")
 @useAuth(BearerAuth)
 interface Invitations {
-  /**
-   * Add an invitee (family or person) to the event by reference. **Host-only.**
-   * Returns the persisted invitation. (AC: invite-family-from-contacts)
-   */
+  /** Any member of the event's space may create an event invitation in this MVP. */
   @post
   @route("/spaces/{spaceID}/events/{eventID}/invitations")
-  addInvitee(
+  createInvitation(
     @path spaceID: SpaceID,
     @path eventID: EventID,
-    @body body: AddInviteeRequest,
+    @body body: CreateInviteRequest,
   ): {
     @statusCode statusCode: 201;
     @body invitation: Invitation;
   } | ApiError;
 
-  /**
-   * List the event's invitations. Caller MUST be a member of `{spaceID}`.
-   * (AC: invite-family-from-contacts — recorded against the event)
-   */
+  /** Resolves invitation context for the signed-in invitee without joining them to the space. */
   @get
-  @route("/spaces/{spaceID}/events/{eventID}/invitations")
-  listInvitations(
-    @path spaceID: SpaceID,
-    @path eventID: EventID,
-  ): Invitation[] | ApiError;
+  @route("/invitations/{invitationID}")
+  getInvitation(@path invitationID: InvitationID): InvitationContext | ApiError;
 }

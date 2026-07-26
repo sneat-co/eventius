@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"sync"
+	"sync/atomic"
 	"testing"
 	"time"
 )
@@ -176,11 +177,10 @@ var testOccurrence = time.Date(2026, 7, 20, 14, 0, 0, 0, time.UTC)
 
 func fixedClock() time.Time { return testNow }
 
-var idCounter int
+var idCounter atomic.Int64
 
 func seqIDGen() string {
-	idCounter++
-	return fmt.Sprintf("id-%d", idCounter)
+	return fmt.Sprintf("id-%d", idCounter.Add(1))
 }
 
 func makeBookingReq(spaceID, assetID, scheduleID string, customerID string) CreateBookingRequest {
@@ -203,7 +203,7 @@ func TestAC_BookingCreatedAsSingleHappening(t *testing.T) {
 	locks := newFakeLockStore()
 	store := newFakeBookingStore()
 	contacts := newFakeContactCreator()
-	idCounter = 0
+	idCounter.Store(0)
 
 	b, err := CreateBooking(context.Background(), makeBookingReq("space1", "asset1", "sched1", "contact1"),
 		seqIDGen, fixedClock, locks, store, contacts, nil, nil)
@@ -255,7 +255,7 @@ func TestAC_BookingRefsAreOneWay(t *testing.T) {
 	locks := newFakeLockStore()
 	store := newFakeBookingStore()
 	contacts := newFakeContactCreator()
-	idCounter = 100
+	idCounter.Store(100)
 
 	// Create booking.
 	b, err := CreateBooking(context.Background(), makeBookingReq("space1", "asset1", "sched1", "contact1"),
@@ -303,7 +303,7 @@ func TestAC_WalkInCustomerCapturedAsContact(t *testing.T) {
 	locks := newFakeLockStore()
 	store := newFakeBookingStore()
 	contacts := newFakeContactCreator()
-	idCounter = 200
+	idCounter.Store(200)
 
 	req := CreateBookingRequest{
 		SpaceID:             "space1",
@@ -331,7 +331,7 @@ func TestAC_AtomicLockPreventsDoubleBooking(t *testing.T) {
 	locks := newFakeLockStore()
 	store := newFakeBookingStore()
 	contacts := newFakeContactCreator()
-	idCounter = 300
+	idCounter.Store(300)
 
 	req1 := makeBookingReq("space1", "assetX", "sched1", "contact1")
 	req2 := makeBookingReq("space1", "assetX", "sched1", "contact2")
@@ -391,7 +391,7 @@ func TestAC_CountedLockRespectsCapacity(t *testing.T) {
 	locks := newFakeLockStore()
 	store := newFakeBookingStore()
 	contacts := newFakeContactCreator()
-	idCounter = 400
+	idCounter.Store(400)
 
 	// No pre-seeding: the lock must be created by the first CreateBooking with
 	// the request's capacity flowing through to ReservationLockStore.Increment.
@@ -429,7 +429,7 @@ func TestAC_CancellationReleasesLock(t *testing.T) {
 	locks := newFakeLockStore()
 	store := newFakeBookingStore()
 	contacts := newFakeContactCreator()
-	idCounter = 500
+	idCounter.Store(500)
 
 	req := makeBookingReq("space1", "assetD", "sched1", "contact1")
 	req.Capacity = 1
@@ -516,7 +516,7 @@ func TestAC_BookingLifecycleTransitions(t *testing.T) {
 	locks := newFakeLockStore()
 	store := newFakeBookingStore()
 	contacts := newFakeContactCreator()
-	idCounter = 600
+	idCounter.Store(600)
 
 	req := makeBookingReq("space1", "assetF", "sched1", "contact1")
 	b, err := CreateBooking(context.Background(), req, seqIDGen, fixedClock, locks, store, contacts, nil, nil)
@@ -556,7 +556,7 @@ func TestAC_PaymentTermsViaPaymentusPort(t *testing.T) {
 	locks := newFakeLockStore()
 	store := newFakeBookingStore()
 	contacts := newFakeContactCreator()
-	idCounter = 700
+	idCounter.Store(700)
 
 	req := makeBookingReq("space1", "assetG", "sched1", "contact1")
 	req.PaymentTermsRef = "paymentterms:plan-basic"
@@ -658,7 +658,7 @@ func TestAC_AvailabilityExceptionViaAdjustment(t *testing.T) {
 // tests live in booking_test.go) ---
 
 func TestCancelBooking_DecrementError(t *testing.T) {
-	idCounter = 840
+	idCounter.Store(840)
 	inner := newFakeBookingStore()
 	locks := newFakeLockStore()
 	b, err := CreateBooking(context.Background(), makeBookingReq("space1", "assetV", "sched1", "contact1"),

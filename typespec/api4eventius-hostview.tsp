@@ -4,8 +4,12 @@ import "./api4eventius.tsp";
 using Http;
 
 /**
- * Eventius host overview + attention API (post-MVP addition, owner directive
+ * Legacy compatibility API: Eventius host overview + attention (post-MVP addition, owner directive
  * 2026-07-16 — EventiusBot Stage 1 engine surface).
+ *
+ * This is retained for existing clients. New Events work uses canonical
+ * Calendarius Happenings and Invitus responses via the Eventius facade rather
+ * than Eventius-local RSVP state.
  *
  * These endpoints feed the EventiusBot's host-facing views:
  *   - a high-level overview of current/upcoming events with response status
@@ -66,9 +70,29 @@ model RsvpRollup {
   openAttention: int32;
 }
 
+/**
+ * The frozen v0 Eventius-MVP event wire shape. This is intentionally separate
+ * from the v1 canonical Happening projection, whose scheduling fields are
+ * independently optional.
+ */
+model LegacyEvent {
+  id: EventID;
+  spaceID: SpaceID;
+  title: string;
+  start: utcDateTime;
+  location: string;
+  description?: string;
+  status: string;
+  createdAt: utcDateTime;
+  updatedAt: utcDateTime;
+  vertical?: string;
+  label?: string;
+  minParticipants?: int32;
+}
+
 /** An event plus its computed rollup — one row of the host overview. */
 model EventWithRollup {
-  ...Event;
+  ...LegacyEvent;
 
   /** Server-computed attendance summary. */
   rollup: RsvpRollup;

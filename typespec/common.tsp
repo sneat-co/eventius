@@ -5,29 +5,44 @@ using Http;
 /**
  * Models and scalars shared across Eventius API modules.
  *
- * These live in the root `Eventius` namespace so any sub-namespace
- * (e.g. `Eventius.Api4Eventius`) can reference them by simple name.
+ * `EventID` is deliberately an Eventius name at the delivery boundary. Its
+ * canonical storage identity is the ID of a Calendarius Happening with
+ * `kind: "event"`; Eventius does not allocate or persist a second event
+ * aggregate. Invitations and RSVP responses have their own IDs and MUST NOT
+ * reuse an EventID.
  */
 namespace Eventius;
 
-/** A `spaceus` space identifier (e.g. the host space or a `family` space). */
+/** A `spaceus` space identifier. */
 scalar SpaceID extends string;
 
-/** A `contactus` contact identifier within a space. */
-scalar ContactID extends string;
+/** A Sneat user identifier. */
+scalar UserID extends string;
 
-/** An Eventius event identifier, unique within its host space. */
+/**
+ * The ID of a Calendarius Happening whose `kind` is `event`, exposed through
+ * the Eventius facade as an Event ID.
+ */
 scalar EventID extends string;
+
+/** Canonical Invitus invitation identity; distinct from `EventID`. */
+scalar InvitationID extends string;
+
+/** Canonical Invitus InviteResponse identity; distinct from both other IDs. */
+scalar InvitationResponseID extends string;
+
+/** Client-supplied idempotency key for one mutation attempt. */
+scalar RequestID extends string;
 
 /**
  * Standard error body returned with a non-2xx status.
- * Mirrors the JSON the backend emits on rejection.
+ * Mirrors the application-facade error vocabulary.
  */
 @error
 model ApiError {
-  /** Machine-readable error code, e.g. `unauthorized`, `not_found`, `bad_request`. */
+  /** `unauthorized`, `forbidden`, `bad_request`, `conflict`, `closed`, `not_found`, or `unavailable`. */
   code: string;
 
-  /** Human-readable message. */
+  /** Human-readable, safe-to-display explanation. */
   message: string;
 }

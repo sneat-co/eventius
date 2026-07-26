@@ -92,7 +92,7 @@ func TestAC_AutoConfirmationMode(t *testing.T) {
 	store := newFakeBookingStore()
 	contacts := newFakeContactCreator()
 	attention := &fakeAttentionStore{}
-	idCounter = 900
+	idCounter.Store(900)
 
 	req := makeBookingReq("space1", "assetAuto", "sched1", "contact1")
 	req.AssetConfirmationMode = ConfirmationAuto
@@ -147,7 +147,7 @@ func TestAC_ManualConfirmationMode(t *testing.T) {
 	store := newFakeBookingStore()
 	contacts := newFakeContactCreator()
 	attention := &fakeAttentionStore{}
-	idCounter = 950
+	idCounter.Store(950)
 
 	req := makeBookingReq("space1", "assetManual", "sched1", "contact1")
 	req.AssetConfirmationMode = ConfirmationAuto       // asset says auto…
@@ -217,7 +217,7 @@ func TestAC_ManualConfirmationCancelResolvesAttention(t *testing.T) {
 	store := newFakeBookingStore()
 	contacts := newFakeContactCreator()
 	attention := &fakeAttentionStore{}
-	idCounter = 980
+	idCounter.Store(980)
 
 	req := makeBookingReq("space1", "assetDecline", "sched1", "contact1")
 	req.HappeningConfirmationMode = ConfirmationManual

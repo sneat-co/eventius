@@ -3,7 +3,11 @@ import "@typespec/http";
 using Http;
 
 /**
- * Eventius asset-bookings API.
+ * Legacy compatibility API: Eventius asset bookings.
+ *
+ * This independent booking surface is retained for existing callers. It is not
+ * part of the canonical Events vertical and must not influence Event identity,
+ * invitations, or RSVP persistence.
  *
  * Wire contract for the booking aggregate: create, confirm, cancel a booking
  * from an availability occurrence, and query available times for an asset.

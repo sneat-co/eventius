@@ -13,16 +13,20 @@ using Http;
 /**
  * Eventius HTTP/JSON API.
  *
- * Eventius is a family-first event-planning extension in the Sneat ecosystem.
- * It is a Sneat **space module** persisted on Firestore via dalgo under
- * `/spaces/{spaceID}/ext/eventius/...`, and it extends the existing `invitus`
- * invitation module (see backstage `spec/research/core-modules-interface.md`).
+ * Eventius is the Sneat Events vertical. Its canonical event identity is a
+ * Calendarius Happening with `kind: event`, exposed as `EventID`; Eventius
+ * does not persist a parallel Event aggregate. Canonical invitations and RSVP
+ * responses belong to Invitus. Eventius's application facade owns the
+ * lifecycle, authorization, event queries and orchestration between them.
  *
- * These TypeSpec files are the **frozen wire contract** between the Go backend
- * (`eventius/backend`) and the Angular/Ionic frontend (`eventius/frontend`).
- * No emitters are configured — the `.tsp` is the source of truth for the wire
- * shape; both sides hand-implement matching types (same convention as the
- * sneat-go `typespec/` directory).
+ * `api4eventius.tsp`, `api4eventius-invitations.tsp`, and
+ * `api4eventius-rsvp.tsp` describe the current facade-aligned vertical API.
+ * The remaining imported files document the existing legacy HTTP handlers for
+ * compatibility only; they are not the persistence design for new work and
+ * must not be extended with Eventius-local event, invitation, link, or RSVP
+ * state. No emitters are configured — these `.tsp` files remain the source of
+ * truth for hand-written delivery adapters. See
+ * `typespec/legacy-compatibility.md` for the retained legacy route catalogue.
  */
 @service(#{ title: "Eventius API" })
 namespace Eventius;

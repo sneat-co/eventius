@@ -3,7 +3,12 @@ import "@typespec/http";
 using Http;
 
 /**
- * Eventius invitation links API (Task 3).
+ * Legacy compatibility API: Eventius invitation links (Task 3).
+ *
+ * This documents existing handlers so existing callers/tests remain legible.
+ * It is not part of the canonical Events vertical: new delivery paths use the
+ * Eventius facade over canonical Invitus invites and responses, and must not
+ * create Eventius-local link or RSVP persistence.
  *
  * Issues shareable RSVP links: a unique tokenized link per invitation, and one
  * optional open (shared) event link. A matching QR code is rendered CLIENT-SIDE

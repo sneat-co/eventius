@@ -1,25 +1,44 @@
 # eventius
 
-Eventius — a family-first event planner. A standalone full-stack product, part
-of [Sneat](https://sneat.app), following the Listus / Docus / DebtUs `-us`
-naming convention.
+Eventius — Sneat's Events vertical: a family-first planner with RSVP as one
+entry point. It is a standalone full-stack product, part of
+[Sneat](https://sneat.app), following the Listus / Docus / DebtUs `-us` naming
+convention.
 
 **License:** [AGPL-3.0](LICENSE)
 
 ## What is Eventius
 
-Eventius is a Tier 2 Sneat niche app (`eventius.app`): a relationship-graph-aware
-event coordinator. A host creates an event (e.g. a child's birthday party),
-invites families and individuals from Sneat Contacts, and collects RSVPs via a
-hybrid path — a shareable link or QR code for anyone, and a richer, graph-linked
-experience for Sneat account holders. Each invite and RSVP enriches Sneat's
-family relationship graph. Event records live in OpenVaultDB; Sneat remains the
-source of truth for Contacts, the graph, calendars, and auth.
+Eventius is a relationship-graph-aware coordinator. The first vertical lets
+space members create a title-only event, add date, time, location, and
+description independently as plans converge, invite people, and collect
+**yes / maybe / no** responses. `/events`, `/rsvp`, and future planning UX such
+as Togethered are different doors into the same domain; they do not create
+different event models.
 
-> **Status: scaffold.** This repo is a clean starter generated from the
-> [listus](https://github.com/sneat-co/listus) structure. The frontend boots a
-> minimal placeholder app and the backend serves only a health endpoint — no
-> Eventius domain logic is implemented yet.
+## Canonical ownership
+
+- **Calendarius** persists the canonical Happening. An Eventius event is a
+  Happening with `kind: "event"`; `EventID == HappeningID`. A Happening may be
+  title-only or partially scheduled, so planning does not require a placeholder
+  date or time.
+- **Eventius** owns event lifecycle, authorization, metadata, queries and the
+  platform-neutral application facade. Its facade orchestrates the other
+  modules; it does not keep a second Event aggregate.
+- **Invitus** owns canonical `Invite` and `InviteResponse` records. Invitation,
+  response and event IDs are separate first-class identities.
+- **RSVP** owns the response experience and semantics on top of those records.
+  Responding to an invitation never makes someone a member of the event's
+  Space.
+
+Every mutation carries a client request ID and is idempotent. Telegram belongs
+only in the delivery adapter; the Eventius, Calendarius and Invitus contracts
+remain reusable by web, mobile and future clients.
+
+> **Migration note.** Older Eventius-local HTTP handlers and stores remain in
+> the repository only as compatibility surfaces for existing tests and callers.
+> They are not the persistence model for this vertical and must not be extended
+> with new Eventius-local event, invitation or RSVP state.
 
 ## Repository layout
 
@@ -29,7 +48,7 @@ This repo hosts two independent toolchains in subdirectories — neither
 | Directory | Stack | Description |
 |-----------|-------|-------------|
 | [`frontend/`](frontend) | Nx · Angular 21 · Ionic 8 · pnpm | The `eventius-app` plus private Eventius runtime and UI libraries |
-| [`backend/`](backend) | Go 1.26 | Backend service (scaffold — health endpoint only for now) |
+| [`backend/`](backend) | Go 1.26 | Eventius domain/application facade and legacy compatibility handlers |
 
 ## Packages
 
@@ -48,7 +67,7 @@ pnpm exec nx run-many -t lint test build
 pnpm exec nx e2e eventius-app-e2e      # Playwright smoke
 ```
 
-### Backend (scaffold)
+### Backend
 
 ```bash
 cd backend

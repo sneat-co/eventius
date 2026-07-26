@@ -121,7 +121,7 @@ func TestNewBookingHandler_AppliesProductionDefaults(t *testing.T) {
 // --- createBooking ---
 
 func TestCreateBookingHandler_HappyPath(t *testing.T) {
-	idCounter = 1000
+	idCounter.Store(1000)
 	f := newBookingHandlerFixture(fakeMembership{member: true})
 	rec := f.do(t, http.MethodPost, "/v0/api4eventius/spaces/space1/bookings", "u1", createBookingBody("asset1", 1))
 	if rec.Code != http.StatusCreated {
@@ -142,7 +142,7 @@ func TestCreateBookingHandler_HappyPath(t *testing.T) {
 }
 
 func TestCreateBookingHandler_WalkInCustomer(t *testing.T) {
-	idCounter = 1100
+	idCounter.Store(1100)
 	f := newBookingHandlerFixture(fakeMembership{member: true})
 	body, _ := json.Marshal(map[string]any{
 		"assetID":             "asset1",
@@ -193,7 +193,7 @@ func TestCreateBookingHandler_BadJSON(t *testing.T) {
 }
 
 func TestCreateBookingHandler_CapacityExceeded(t *testing.T) {
-	idCounter = 1200
+	idCounter.Store(1200)
 	f := newBookingHandlerFixture(fakeMembership{member: true})
 	rec := f.do(t, http.MethodPost, "/v0/api4eventius/spaces/space1/bookings", "u1", createBookingBody("asset1", 1))
 	if rec.Code != http.StatusCreated {
@@ -206,7 +206,7 @@ func TestCreateBookingHandler_CapacityExceeded(t *testing.T) {
 }
 
 func TestCreateBookingHandler_InternalError(t *testing.T) {
-	idCounter = 1300
+	idCounter.Store(1300)
 	f := newBookingHandlerFixture(fakeMembership{member: true})
 	// Missing customer (no customerContactID, no walkInName) yields an internal error.
 	body, _ := json.Marshal(map[string]any{
@@ -223,7 +223,7 @@ func TestCreateBookingHandler_InternalError(t *testing.T) {
 // --- confirmBooking ---
 
 func TestConfirmBookingHandler_HappyPath(t *testing.T) {
-	idCounter = 1400
+	idCounter.Store(1400)
 	f := newBookingHandlerFixture(fakeMembership{member: true})
 	b, err := CreateBooking(context.Background(), makeBookingReq("space1", "asset1", "sched1", "contact1"),
 		seqIDGen, fixedClock, f.locks, f.bookings, f.contacts, nil, nil)
@@ -252,7 +252,7 @@ func TestConfirmBookingHandler_NotFound(t *testing.T) {
 }
 
 func TestConfirmBookingHandler_IllegalTransition(t *testing.T) {
-	idCounter = 1500
+	idCounter.Store(1500)
 	f := newBookingHandlerFixture(fakeMembership{member: true})
 	b, err := CreateBooking(context.Background(), makeBookingReq("space1", "asset1", "sched1", "contact1"),
 		seqIDGen, fixedClock, f.locks, f.bookings, f.contacts, nil, nil)
@@ -297,7 +297,7 @@ func TestConfirmBookingHandler_InternalError(t *testing.T) {
 // --- cancelBooking ---
 
 func TestCancelBookingHandler_HappyPath(t *testing.T) {
-	idCounter = 1700
+	idCounter.Store(1700)
 	f := newBookingHandlerFixture(fakeMembership{member: true})
 	b, err := CreateBooking(context.Background(), makeBookingReq("space1", "asset1", "sched1", "contact1"),
 		seqIDGen, fixedClock, f.locks, f.bookings, f.contacts, nil, nil)
@@ -331,7 +331,7 @@ func TestCancelBookingHandler_NotFound(t *testing.T) {
 }
 
 func TestCancelBookingHandler_IllegalTransition(t *testing.T) {
-	idCounter = 1800
+	idCounter.Store(1800)
 	f := newBookingHandlerFixture(fakeMembership{member: true})
 	b, err := CreateBooking(context.Background(), makeBookingReq("space1", "asset1", "sched1", "contact1"),
 		seqIDGen, fixedClock, f.locks, f.bookings, f.contacts, nil, nil)

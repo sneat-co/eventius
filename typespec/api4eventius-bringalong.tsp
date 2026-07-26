@@ -3,7 +3,11 @@ import "@typespec/http";
 using Http;
 
 /**
- * Eventius bring-along API (Task 7).
+ * Legacy compatibility API: Eventius bring-along (Task 7).
+ *
+ * This file describes an existing handler surface. It is retained for callers
+ * still on that wire contract and is not part of the canonical Events vertical
+ * persistence model.
  *
  * The host defines item slots on an event (e.g. "Drinks", "Cake"); responders
  * claim an open slot and may release it. A claimed slot shows its claimant and
