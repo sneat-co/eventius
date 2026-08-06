@@ -25,7 +25,11 @@ func (p *recordingRSVPPublisher) PublishHostRSVP(_ context.Context, notification
 func TestAttendanceEnricherRecordsEdgeAndPublishesRSVP(t *testing.T) {
 	ctx, db := sneatcoretesting.SetupMemoryDB(t)
 	key := dbo4spaceus.NewSpaceModuleItemKey(coretypes.SpaceID("hostspace"), eventiusExtensionID, eventiusEventsCollection, "event1")
-	entry := record.NewRecordWithData(key, &dbo4linkage.WithRelatedAndIDsAndUserID{WithRelatedAndIDs: new(dbo4linkage.WithRelatedAndIDs)})
+	seedDBO := &dbo4linkage.WithRelatedAndIDsAndUserID{WithRelatedAndIDs: new(dbo4linkage.WithRelatedAndIDs)}
+	// A record with no related items yet must carry the canonical
+	// placeholder relatedIDs=['-'] rather than an empty/nil slice.
+	seedDBO.RelatedIDs = []string{dbo4linkage.NoRelatedID}
+	entry := record.NewRecordWithData(key, seedDBO)
 	if err := db.(dal.Setter).Set(ctx, entry); err != nil {
 		t.Fatalf("seed event: %v", err)
 	}
