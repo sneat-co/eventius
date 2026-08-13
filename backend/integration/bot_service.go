@@ -21,16 +21,25 @@ type DBGetter func(context.Context) (dal.DB, error)
 // BotService is a bot-framework-free application service. It implements the
 // extension-owned bot contract while retaining all persistence in Eventius.
 type BotService struct {
-	getDB      DBGetter
-	membership eventius.Membership
-	happenings eventius.HappeningCreator
-	now        func() time.Time
+	getDB         DBGetter
+	membership    eventius.Membership
+	happenings    eventius.HappeningCreator
+	now           func() time.Time
+	publicBaseURL string
 }
 
 var _ botcontract.Service = (*BotService)(nil)
 
 func NewBotService(getDB DBGetter, membership eventius.Membership, happenings eventius.HappeningCreator) *BotService {
 	return &BotService{getDB: getDB, membership: membership, happenings: happenings, now: time.Now}
+}
+
+// WithPublicBaseURL sets the public origin used for minted share links. Hosts
+// must call this with the deployed public origin; without it the
+// eventius.DefaultPublicBaseURL fallback is used.
+func (s *BotService) WithPublicBaseURL(baseURL string) *BotService {
+	s.publicBaseURL = baseURL
+	return s
 }
 
 func (s *BotService) CreateEvent(ctx context.Context, userID, spaceID string, spec botcontract.CreateEventSpec) (string, error) {
@@ -97,7 +106,11 @@ func (s *BotService) IssueOpenLink(ctx context.Context, spaceID, eventID string)
 	if err != nil {
 		return "", err
 	}
-	return "https://eventius.sneat.app/r/" + link.Token, nil
+	base := s.publicBaseURL
+	if base == "" {
+		base = eventius.DefaultPublicBaseURL
+	}
+	return base + "/r/" + link.Token, nil
 }
 
 func randomID() string { var b [12]byte; _, _ = rand.Read(b[:]); return hex.EncodeToString(b[:]) }

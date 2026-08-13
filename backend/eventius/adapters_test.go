@@ -59,8 +59,8 @@ func TestNewHandler_AppliesProductionDefaults(t *testing.T) {
 	if id := h.newID(); len(id) != 24 {
 		t.Fatalf("defaulted newID = %q (len %d), want a 24-char hex id", id, len(id))
 	}
-	if h.publicBaseURL != defaultPublicBaseURL {
-		t.Fatalf("empty publicBaseURL must default to %q, got %q", defaultPublicBaseURL, h.publicBaseURL)
+	if h.publicBaseURL != DefaultPublicBaseURL {
+		t.Fatalf("empty publicBaseURL must default to %q, got %q", DefaultPublicBaseURL, h.publicBaseURL)
 	}
 }
 

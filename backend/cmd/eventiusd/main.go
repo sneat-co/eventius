@@ -40,7 +40,7 @@ func main() {
 		eventius.NewHappeningCreatorTODO(),
 		nil,                                   // default wall clock
 		nil,                                   // default random id generator
-		os.Getenv("EVENTIUS_PUBLIC_BASE_URL"), // empty => default https://eventius.sneat.app
+		os.Getenv("EVENTIUS_PUBLIC_BASE_URL"), // empty => default https://eventius.app
 	)
 	events.Register(mux)
 

@@ -35,13 +35,13 @@ type Handler struct {
 	publicBaseURL    string
 }
 
-// defaultPublicBaseURL is used when no public base URL is configured. RSVP
+// DefaultPublicBaseURL is the fallback when no public base URL is configured. RSVP
 // links are built as publicBaseURL + "/r/" + token.
-const defaultPublicBaseURL = "https://eventius.sneat.app"
+const DefaultPublicBaseURL = "https://eventius.app"
 
 // NewHandler builds a Handler. now and newID may be nil, in which case
 // production defaults (wall clock, random hex id) are used. publicBaseURL may
-// be empty, in which case defaultPublicBaseURL is used.
+// be empty, in which case DefaultPublicBaseURL is used.
 func NewHandler(store EventStore, invitations InvitationStore, slots SlotStore, links LinkStore, rsvps RsvpStore, membership Membership, identity UserIdentity, enricher GraphEnricher, happenings HappeningCreator, now Clock, newID IDGen, publicBaseURL string, opts ...HandlerOption) *Handler {
 	if now == nil {
 		now = time.Now
@@ -50,7 +50,7 @@ func NewHandler(store EventStore, invitations InvitationStore, slots SlotStore, 
 		newID = randomID
 	}
 	if publicBaseURL == "" {
-		publicBaseURL = defaultPublicBaseURL
+		publicBaseURL = DefaultPublicBaseURL
 	}
 	h := &Handler{
 		store:            store,

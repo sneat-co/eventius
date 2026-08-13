@@ -16,6 +16,10 @@ type HTTPDeps struct {
 	Identity   eventius.UserIdentity
 	Enricher   eventius.GraphEnricher
 	Happenings eventius.HappeningCreator
+	// PublicBaseURL is the deployed public origin used to mint RSVP share
+	// links (e.g. "https://eventius.app"). Hosts must set it explicitly;
+	// empty falls back to eventius.DefaultPublicBaseURL.
+	PublicBaseURL string
 }
 
 // NewHTTPHandler constructs the complete Eventius HTTP handler and its stores.
@@ -29,7 +33,7 @@ func NewHTTPHandler(db dal.DB, deps HTTPDeps) *http.ServeMux {
 		eventius.NewDalgoLinkStore(db),
 		eventius.NewDalgoRsvpStore(db),
 		deps.Membership, deps.Identity, deps.Enricher, deps.Happenings,
-		nil, nil, "",
+		nil, nil, deps.PublicBaseURL,
 	)
 	mux := http.NewServeMux()
 	h.Register(mux)
