@@ -29,7 +29,8 @@ single-interaction web entry point per the repo's create→details UX rule.
 **Id:** task-1
 **Verifies:** organiser-wedge/repeat-event#ac:clone-forward
 **Depends-On:** —
-**Status:** planning
+**Status:** complete
+**Evidence:** e5ff34f
 
 A duplicate operation on the event handler/store: same title, location,
 time-of-day and capacity; date advanced one week; fresh RSVP state,

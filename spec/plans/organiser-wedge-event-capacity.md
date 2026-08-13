@@ -29,7 +29,8 @@ surfaces (host view, public responder page) that show the count and the
 **Id:** task-1
 **Verifies:** organiser-wedge/event-capacity#ac:cap-enforced
 **Depends-On:** —
-**Status:** planning
+**Status:** complete
+**Evidence:** e5ff34f
 
 Optional positive-integer capacity on the event; API rejects a yes response
 whose headcount would exceed it; maybe/no and lowering an existing yes
@@ -40,7 +41,8 @@ remain accepted.
 **Id:** task-2
 **Verifies:** organiser-wedge/event-capacity#ac:headcount-math
 **Depends-On:** 1
-**Status:** planning
+**Status:** complete
+**Evidence:** e5ff34f
 
 Confirmed attendance counts adults+children headcounts of yes-responses and
 updates on response change; tests pin exactly-at-cap accepted and cap+1
