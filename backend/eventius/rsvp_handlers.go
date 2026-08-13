@@ -103,6 +103,16 @@ func (h *Handler) submitRsvp(w http.ResponseWriter, r *http.Request) {
 	// Load prevRsvps before write for attention recomputation.
 	prevRsvps, _ := h.rsvps.ListByEvent(r.Context(), link.SpaceID, link.EventID)
 
+	// Capacity enforcement: a yes response whose headcount would push the total
+	// confirmed yes-headcount over the event cap is rejected. The existing RSVP
+	// for this responder (if any) is excluded from the baseline count before
+	// checking, so lowering a yes or switching away from yes is always accepted.
+	// (feature: organiser-wedge/event-capacity)
+	if err := checkCapacity(e.Capacity, prevRsvps, rsvpID, body.Status, adults, children); err != nil {
+		writeError(w, http.StatusConflict, "event_full", "event is full: yes headcount would exceed capacity")
+		return
+	}
+
 	rsvp := Rsvp{
 		ID:                       rsvpID,
 		InvitationID:             invitationID,
@@ -217,6 +227,15 @@ func (h *Handler) updateRsvp(w http.ResponseWriter, r *http.Request) {
 	// Load prevRsvps (contains old version) before write for attention recomputation.
 	prevRsvps, _ := h.rsvps.ListByEvent(r.Context(), link.SpaceID, link.EventID)
 
+	// Capacity enforcement on update: same rule as on submit. The existing RSVP
+	// is identified by rsvpID and excluded from the baseline so the responder can
+	// lower their headcount or switch to yes without double-counting themselves.
+	// (feature: organiser-wedge/event-capacity)
+	if err := checkCapacity(e.Capacity, prevRsvps, rsvpID, body.Status, adults, children); err != nil {
+		writeError(w, http.StatusConflict, "event_full", "event is full: yes headcount would exceed capacity")
+		return
+	}
+
 	if err := h.rsvps.Update(r.Context(), link.SpaceID, link.EventID, updated); err != nil {
 		if errors.Is(err, ErrRsvpNotFound) {
 			writeError(w, http.StatusNotFound, "not_found", "rsvp not found")
@@ -243,8 +262,8 @@ func (h *Handler) recomputeAttention(ctx context.Context, spaceID, eventID strin
 		}
 	}()
 
-	prevRollup := ComputeRollup(prevRsvps, event.MinParticipants)
-	newRollup := ComputeRollup(newRsvps, event.MinParticipants)
+	prevRollup := ComputeRollupWithCapacity(prevRsvps, event.MinParticipants, event.Capacity)
+	newRollup := ComputeRollupWithCapacity(newRsvps, event.MinParticipants, event.Capacity)
 	actions := EvaluateAttention(event, newRollup, prevRollup, h.now())
 
 	for _, action := range actions {
@@ -319,6 +338,37 @@ func headcount(status RsvpStatus, adults, children int32) (int32, int32) {
 		return 0, 0
 	}
 	return adults, children
+}
+
+// CheckCapacityForTest exposes checkCapacity for white-box unit tests in the
+// eventius_test package. Production code uses checkCapacity directly.
+func CheckCapacityForTest(capacity int, rsvps []Rsvp, prevRsvpID string, status RsvpStatus, adults, children int32) error {
+	return checkCapacity(capacity, rsvps, prevRsvpID, status, adults, children)
+}
+
+// checkCapacity enforces the event capacity cap for a yes response. It returns
+// ErrEventFull when the new yes headcount (newAdults+newChildren) would push the
+// total confirmed headcount over the cap.
+//
+// prevRsvpID is the ID of the previous RSVP for this responder ("" when
+// submitting for the first time). Its contribution is subtracted before adding
+// the new one, so lowering an existing yes or switching away from yes is always
+// accepted. capacity=0 means uncapped; newStatus != yes is always accepted.
+// (feature: organiser-wedge/event-capacity)
+func checkCapacity(capacity int, existingRsvps []Rsvp, prevRsvpID string, newStatus RsvpStatus, newAdults, newChildren int32) error {
+	if capacity <= 0 || newStatus != RsvpYes {
+		return nil
+	}
+	current := 0
+	for _, r := range existingRsvps {
+		if r.Status == RsvpYes && r.ID != prevRsvpID {
+			current += int(r.Adults) + int(r.Children)
+		}
+	}
+	if current+int(newAdults)+int(newChildren) > capacity {
+		return ErrEventFull
+	}
+	return nil
 }
 
 // openRsvpID derives the deterministic RSVP id for an open-link response, keyed

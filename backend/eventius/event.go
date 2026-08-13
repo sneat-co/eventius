@@ -77,6 +77,12 @@ type Event struct {
 	// MinParticipants is the minimum counted against CONFIRMED attendance =
 	// sum(adults+children) over status=yes RSVPs. 0 or absent means no minimum.
 	MinParticipants int `json:"minParticipants,omitempty"`
+
+	// Capacity is the optional maximum confirmed yes-headcount (adults+children).
+	// 0 or absent means uncapped. When set, a yes response whose headcount would
+	// push the total over this cap is rejected; maybe/no and lowering an existing
+	// yes remain accepted. (feature: organiser-wedge/event-capacity)
+	Capacity int `json:"capacity,omitempty"`
 }
 
 // ErrNotFound is returned by an EventStore when no event exists at the key.

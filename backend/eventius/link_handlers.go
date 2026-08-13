@@ -23,6 +23,12 @@ type rsvpContextResponse struct {
 	Open          bool      `json:"open"`
 	Kind          LinkKind  `json:"kind"`
 	InvitationID  string    `json:"invitationID,omitempty"`
+	// Capacity is the event's cap (0 = uncapped). Exposed so the responder page
+	// can render "N of C confirmed" and the "event full" state.
+	// (feature: organiser-wedge/event-capacity)
+	Capacity int `json:"capacity,omitempty"`
+	// ConfirmedHeadcount is the current sum of adults+children for yes RSVPs.
+	ConfirmedHeadcount int `json:"confirmedHeadcount,omitempty"`
 }
 
 // linkURL builds the shareable RSVP URL for a token.
@@ -117,9 +123,19 @@ func (h *Handler) resolveToken(w http.ResponseWriter, r *http.Request) {
 		EventLocation: e.Location,
 		Open:          e.Status == StatusActive,
 		Kind:          link.Kind,
+		Capacity:      e.Capacity,
 	}
 	if link.Kind == LinkInvitee {
 		resp.InvitationID = link.InvitationID
+	}
+	// Populate confirmed headcount so the responder page can render cap state
+	// without a separate call. (feature: organiser-wedge/event-capacity)
+	if e.Capacity > 0 {
+		rsvps, err := h.rsvps.ListByEvent(r.Context(), link.SpaceID, link.EventID)
+		if err == nil {
+			rollup := ComputeRollupWithCapacity(rsvps, e.MinParticipants, e.Capacity)
+			resp.ConfirmedHeadcount = rollup.ConfirmedHeadcount
+		}
 	}
 	writeJSON(w, http.StatusOK, resp)
 }

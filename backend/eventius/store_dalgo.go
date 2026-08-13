@@ -32,6 +32,9 @@ type eventDBO struct {
 	Vertical        string    `json:"vertical,omitempty"`
 	Label           string    `json:"label,omitempty"`
 	MinParticipants int       `json:"minParticipants,omitempty"`
+	// Capacity is the optional maximum confirmed yes-headcount (0=uncapped).
+	// (feature: organiser-wedge/event-capacity)
+	Capacity int `json:"capacity,omitempty"`
 }
 
 func toDBO(e Event) eventDBO {
@@ -48,6 +51,7 @@ func toDBO(e Event) eventDBO {
 		Vertical:        e.Vertical,
 		Label:           e.Label,
 		MinParticipants: e.MinParticipants,
+		Capacity:        e.Capacity,
 	}
 }
 
@@ -66,6 +70,7 @@ func (d eventDBO) toEvent(spaceID, eventID string) Event {
 		Vertical:        d.Vertical,
 		Label:           d.Label,
 		MinParticipants: d.MinParticipants,
+		Capacity:        d.Capacity,
 	}
 }
 

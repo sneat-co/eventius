@@ -50,6 +50,11 @@ type Rsvp struct {
 // ErrRsvpNotFound is returned by a RsvpStore when no RSVP exists for an id.
 var ErrRsvpNotFound = errors.New("rsvp not found")
 
+// ErrEventFull is returned when a yes response would push the confirmed
+// headcount over the event's capacity cap. maybe/no responses are always
+// accepted. (feature: organiser-wedge/event-capacity)
+var ErrEventFull = errors.New("event full: yes headcount would exceed capacity")
+
 // RsvpStore persists RSVPs under their event at
 // /spaces/{spaceID}/ext/eventius/events/{eventID}/rsvps/{rsvpID}.
 type RsvpStore interface {

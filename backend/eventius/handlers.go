@@ -100,6 +100,9 @@ func (h *Handler) Register(mux *http.ServeMux) {
 	mux.HandleFunc("GET /v0/api4eventius/spaces/{spaceID}/events/{eventID}", h.getEvent)
 	mux.HandleFunc("PUT /v0/api4eventius/spaces/{spaceID}/events/{eventID}", h.updateEvent)
 	mux.HandleFunc("POST /v0/api4eventius/spaces/{spaceID}/events/{eventID}/cancel", h.cancelEvent)
+	// duplicateEvent creates a copy of the event one week forward.
+	// Host-only. (feature: organiser-wedge/repeat-event, task-1)
+	mux.HandleFunc("POST /v0/api4eventius/spaces/{spaceID}/events/{eventID}/duplicate", h.duplicateEvent)
 	mux.HandleFunc("POST /v0/api4eventius/spaces/{spaceID}/events/{eventID}/invitations", h.addInvitee)
 	mux.HandleFunc("GET /v0/api4eventius/spaces/{spaceID}/events/{eventID}/invitations", h.listInvitations)
 	mux.HandleFunc("POST /v0/api4eventius/spaces/{spaceID}/events/{eventID}/slots", h.defineSlot)
@@ -136,6 +139,9 @@ type createEventRequest struct {
 	// Label is the occasion's free-text celebration label (open string). Optional.
 	Label           string `json:"label,omitempty"`
 	MinParticipants *int   `json:"minParticipants,omitempty"`
+	// Capacity is the optional maximum confirmed yes-headcount. 0 or absent = uncapped.
+	// (feature: organiser-wedge/event-capacity)
+	Capacity *int `json:"capacity,omitempty"`
 }
 
 // createEventResponse is returned on a successful create. The frontend reads the
@@ -151,6 +157,9 @@ type updateEventRequest struct {
 	Location        *string    `json:"location,omitempty"`
 	Description     *string    `json:"description,omitempty"`
 	MinParticipants *int       `json:"minParticipants,omitempty"`
+	// Capacity is the optional maximum confirmed yes-headcount. 0 = uncapped.
+	// (feature: organiser-wedge/event-capacity)
+	Capacity *int `json:"capacity,omitempty"`
 }
 
 // --- handlers ---
@@ -185,6 +194,10 @@ func (h *Handler) createEvent(w http.ResponseWriter, r *http.Request) {
 	}
 	if body.MinParticipants != nil && *body.MinParticipants < 0 {
 		writeError(w, http.StatusBadRequest, "bad_request", "minParticipants must be >= 0")
+		return
+	}
+	if body.Capacity != nil && *body.Capacity < 0 {
+		writeError(w, http.StatusBadRequest, "bad_request", "capacity must be >= 0")
 		return
 	}
 
@@ -298,6 +311,13 @@ func (h *Handler) updateEvent(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		e.MinParticipants = *body.MinParticipants
+	}
+	if body.Capacity != nil {
+		if *body.Capacity < 0 {
+			writeError(w, http.StatusBadRequest, "bad_request", "capacity must be >= 0")
+			return
+		}
+		e.Capacity = *body.Capacity
 	}
 	e.UpdatedAt = h.now().UTC()
 
@@ -656,7 +676,7 @@ func (h *Handler) listUpcomingEvents(w http.ResponseWriter, r *http.Request) {
 		if err != nil {
 			rsvps = nil // best-effort
 		}
-		rollup := ComputeRollup(rsvps, e.MinParticipants)
+		rollup := ComputeRollupWithCapacity(rsvps, e.MinParticipants, e.Capacity)
 
 		// Count open attention items for this event.
 		items, err := h.attention.ListByEvent(r.Context(), spaceID, e.ID)
