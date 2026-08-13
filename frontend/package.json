@@ -115,5 +115,10 @@
   },
   "nx": {
     "includedScripts": []
+  },
+  "pnpm": {
+    "overrides": {
+      "@angular/compiler": "$@angular/core"
+    }
   }
 }

@@ -1,3 +1,4 @@
+import { fileURLToPath } from 'node:url';
 import { defineConfig } from 'vitest/config';
 
 // A service spec imports @sneat/api, which transitively pulls @ionic/angular.
@@ -14,6 +15,7 @@ export default defineConfig({
     ],
   },
   test: {
+    setupFiles: [fileURLToPath(new URL('./src/test-setup.ts', import.meta.url))],
     pool: 'forks',
     isolate: true,
     environment: 'jsdom',
