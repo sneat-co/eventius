@@ -29,4 +29,21 @@ describe('appRoutes', () => {
     expect(space).toBeDefined();
     expect(typeof space?.loadChildren).toBe('function');
   });
+
+  // PUBLISHED-ENTRY CONTRACT: the Astro landing's CTAs link to /app and the
+  // edge worker serves the SPA shell for it (landings/worker.js). Every URL
+  // published outside the SPA must resolve to a real route — this is the test
+  // that was missing when /app threw NG04002 in production.
+  it('serves the app home at the published /app entry URL', () => {
+    const app = appRoutes.find((r) => r.path === 'app');
+    expect(app?.pathMatch).toBe('full');
+    expect(typeof app?.loadComponent).toBe('function');
+    expect(app?.canActivate?.length).toBeGreaterThan(0);
+  });
+
+  it('resolves unknown paths via a trailing catch-all instead of NG04002', () => {
+    const last = appRoutes[appRoutes.length - 1];
+    expect(last.path).toBe('**');
+    expect(last.redirectTo).toBe('app');
+  });
 });

@@ -2,18 +2,37 @@ import { Route } from '@angular/router';
 import { AuthGuard } from '@angular/fire/auth-guard';
 import { redirectToLoginIfNotSignedIn } from '@sneat/auth-core';
 
+// Authenticated home: lists the user's spaces. Unauthenticated visitors are
+// redirected to /login by the auth guard. Served under TWO paths: '' for
+// client-side navigation inside the SPA, and 'app' — the PUBLISHED entry URL
+// the Astro landing's CTAs link to (the edge worker owns '/' for the landing
+// and serves the SPA shell for /app, so 'app' must be a real route here, not
+// a redirect to '': a redirect would rewrite the URL to '/', which a refresh
+// hands back to the landing).
+const homePage = () =>
+  import('./home/eventius-home-page.component').then(
+    (m) => m.EventiusHomePageComponent,
+  );
+const homeGuard = {
+  canActivate: [AuthGuard],
+  data: { authGuardPipe: () => redirectToLoginIfNotSignedIn },
+};
+
 export const appRoutes: Route[] = [
   {
-    // Authenticated landing: lists the user's spaces. Unauthenticated visitors
-    // are redirected to /login by the auth guard.
     path: '',
     pathMatch: 'full',
-    loadComponent: () =>
-      import('./home/eventius-home-page.component').then(
-        (m) => m.EventiusHomePageComponent,
-      ),
-    canActivate: [AuthGuard],
-    data: { authGuardPipe: () => redirectToLoginIfNotSignedIn },
+    loadComponent: homePage,
+    ...homeGuard,
+  },
+  {
+    // The landing's "Start an event" CTAs target /app (see landings/src/pages
+    // and landings/worker.js). Regression: this path missing threw NG04002 on
+    // every landing→app click by a signed-in user.
+    path: 'app',
+    pathMatch: 'full',
+    loadComponent: homePage,
+    ...homeGuard,
   },
   {
     // PUBLIC responder RSVP page, routed by opaque link token. No auth/join and
@@ -53,5 +72,13 @@ export const appRoutes: Route[] = [
       title: 'My profile',
       authGuardPipe: () => redirectToLoginIfNotSignedIn,
     },
+  },
+  {
+    // Unknown paths land on the app home instead of throwing NG04002 (the
+    // edge worker serves the SPA shell for ANY non-landing path, so the
+    // router must resolve every URL it can be handed). 'app' (not '') keeps
+    // the URL on a path the worker also serves as SPA on refresh.
+    path: '**',
+    redirectTo: 'app',
   },
 ];
