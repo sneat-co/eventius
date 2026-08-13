@@ -45,7 +45,8 @@ retired `eventius.sneat.app` host can never be minted again.
 **Id:** task-2
 **Verifies:** organiser-wedge/share-links#ac:injected-origin
 **Depends-On:** 1
-**Status:** planning
+**Status:** in_progress
+**Evidence:** sneat-go 3ae93d07
 
 sneat-go composition passes `EVENTIUS_PUBLIC_BASE_URL` (default
 `https://eventius.app` set in the wiring — public origins are deployment
