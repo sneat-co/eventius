@@ -32,7 +32,8 @@ accompanies this plan's introduction commit.
 **Id:** task-1
 **Verifies:** organiser-wedge/share-links#ac:resolvable-default
 **Depends-On:** —
-**Status:** planning
+**Status:** complete
+**Evidence:** dd22d3b
 
 Export `DefaultPublicBaseURL = "https://eventius.app"`, add
 `HTTPDeps.PublicBaseURL` pass-through and `BotService.WithPublicBaseURL`,
