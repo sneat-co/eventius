@@ -1,4 +1,5 @@
 import { DatePipe } from '@angular/common';
+import { HttpErrorResponse } from '@angular/common/http';
 import { Component, OnInit, inject, input, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import {
@@ -27,6 +28,16 @@ import {
   RsvpStatus,
 } from '@sneat/extension-eventius-contract';
 
+/**
+ * IRsvpContext extended with capacity fields returned by the resolve-token
+ * endpoint when the event has a cap. The contract package pre-dates this
+ * feature. (AC: cap-visible)
+ */
+interface IRsvpContextWithCapacity extends IRsvpContext {
+  readonly capacity?: number;
+  readonly confirmedHeadcount?: number;
+}
+
 // Public responder RSVP page routed by token (`/r/:token`). On load it resolves
 // the token to show the event title/date/location and whether it's still open.
 // The form captures status (yes/no/maybe), adults & children counts, dietary
@@ -41,8 +52,13 @@ import {
 // invitation). After a successful submit the responder can re-open the form to
 // change their response while the event is open — re-`submitRsvp` for a
 // per-invitee link, or `updateRsvp` keyed by the saved rsvp id for an open link.
+//
+// Capacity (AC: cap-visible, cap-enforced): when the context carries a cap, the
+// page shows "N of C confirmed". When the event is full a 409 / event_full from
+// the submit endpoint sets `eventFull` — yes is disabled with a clear message;
+// maybe/no remain selectable.
 // (AC: rsvp-full-fields-captured, no-rsvp-zeroes-headcount, rsvp-does-not-join-space,
-//  attribution-by-link-type, rsvp-can-be-changed)
+//  attribution-by-link-type, rsvp-can-be-changed, cap-visible, cap-enforced)
 @Component({
   selector: 'eventius-rsvp-page',
   templateUrl: './rsvp-page.component.html',
@@ -72,7 +88,9 @@ export class RsvpPageComponent implements OnInit {
   /** Opaque link token from the route, bound via component-input-binding. */
   readonly token = input.required<string>();
 
-  protected readonly context = signal<IRsvpContext | undefined>(undefined);
+  protected readonly context = signal<IRsvpContextWithCapacity | undefined>(
+    undefined,
+  );
   protected readonly loading = signal(true);
   protected readonly submitting = signal(false);
   protected readonly error = signal<string | undefined>(undefined);
@@ -80,6 +98,12 @@ export class RsvpPageComponent implements OnInit {
 
   /** True while the responder is editing a previously-submitted response. */
   protected readonly editing = signal(false);
+
+  /**
+   * Set to true after a 409 event_full rejection. Disables yes but leaves
+   * maybe/no selectable. (AC: cap-enforced)
+   */
+  protected readonly eventFull = signal(false);
 
   // Form fields.
   protected status: RsvpStatus = 'yes';
@@ -95,6 +119,11 @@ export class RsvpPageComponent implements OnInit {
     return this.context()?.kind === 'open';
   }
 
+  /** True when the event is at or over its cap. (AC: cap-enforced) */
+  protected isEventFull(): boolean {
+    return this.eventFull();
+  }
+
   /** Block submit until an open-link responder has typed their name. */
   protected canSubmit(): boolean {
     if (this.submitting()) {
@@ -106,11 +135,29 @@ export class RsvpPageComponent implements OnInit {
     return true;
   }
 
+  /** Disable the yes segment button when the event is full. (AC: cap-enforced) */
+  protected isYesDisabled(): boolean {
+    return this.eventFull() && this.status === 'yes';
+  }
+
   ngOnInit(): void {
     this.rsvpService.resolveToken(this.token()).subscribe({
       next: (ctx) => {
-        this.context.set(ctx);
+        this.context.set(ctx as IRsvpContextWithCapacity);
         this.loading.set(false);
+        // If the event is already known to be full from the context, set
+        // eventFull so the yes button is pre-disabled.
+        const capCtx = ctx as IRsvpContextWithCapacity;
+        if (
+          capCtx.capacity &&
+          capCtx.confirmedHeadcount !== undefined &&
+          capCtx.confirmedHeadcount >= capCtx.capacity
+        ) {
+          this.eventFull.set(true);
+          if (this.status === 'yes') {
+            this.status = 'maybe';
+          }
+        }
       },
       error: (err: unknown) => {
         this.loading.set(false);
@@ -129,6 +176,10 @@ export class RsvpPageComponent implements OnInit {
    * headcounts. For an open link an already-saved response is updated by its id
    * (AC: rsvp-can-be-changed); otherwise a new submission is posted (a
    * per-invitee re-submit is keyed by the invitation server-side).
+   *
+   * A 409 with code `event_full` sets `eventFull` signal and shows a clear
+   * "This event is full" message — yes is disabled, maybe/no remain allowed.
+   * (AC: cap-enforced)
    */
   protected submit(): void {
     if (!this.canSubmit()) {
@@ -163,7 +214,19 @@ export class RsvpPageComponent implements OnInit {
       },
       error: (err: unknown) => {
         this.submitting.set(false);
-        this.error.set(extractErrorMessage(err, 'Failed to submit RSVP.'));
+        if (
+          err instanceof HttpErrorResponse &&
+          err.status === 409 &&
+          (err.error as { code?: string })?.code === 'event_full'
+        ) {
+          // Event is now full — show the full state, disable yes.
+          this.eventFull.set(true);
+          if (this.status === 'yes') {
+            this.status = 'maybe';
+          }
+        } else {
+          this.error.set(extractErrorMessage(err, 'Failed to submit RSVP.'));
+        }
       },
     });
   }

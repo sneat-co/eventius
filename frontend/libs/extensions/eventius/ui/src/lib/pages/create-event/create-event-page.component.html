@@ -60,6 +60,20 @@
     </ion-item>
   </ion-list>
 
+  <!-- Capacity: optional, leave empty for uncapped (AC: cap-visible) -->
+  <ion-list>
+    <ion-item>
+      <ion-input
+        label="Max attendees (optional)"
+        labelPlacement="stacked"
+        type="number"
+        min="1"
+        placeholder="Leave empty for uncapped"
+        [(ngModel)]="capacityInput"
+      ></ion-input>
+    </ion-item>
+  </ion-list>
+
   @if (error()) {
     <ion-note color="danger" class="ion-padding-start">{{ error() }}</ion-note>
   }

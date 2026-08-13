@@ -53,7 +53,7 @@ rejected.
 **Id:** task-3
 **Verifies:** organiser-wedge/event-capacity#ac:cap-visible
 **Depends-On:** 1
-**Status:** planning
+**Status:** in_progress
 
 `N of C confirmed` live on the host view and the public responder page,
 including the "event full" presentation; no capacity UI when no cap is set.

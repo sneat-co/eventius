@@ -8,6 +8,11 @@ import {
 } from '@sneat/extension-eventius-contract';
 import { Observable } from 'rxjs';
 
+/** Response body returned by the duplicate endpoint. */
+export interface IDuplicateEventResponse {
+  readonly id: string;
+}
+
 /**
  * Typed client for the Eventius event API (`typespec/api4eventius.tsp`).
  *
@@ -55,6 +60,20 @@ export class EventService implements IEventService {
   cancelEvent(spaceID: string, eventID: string): Observable<IEvent> {
     return this.http.post<IEvent>(
       `${this.eventUrl(spaceID, eventID)}/cancel`,
+      {},
+    );
+  }
+
+  /**
+   * Duplicate an event forward one week. Host-only. Returns the new event id.
+   * (AC: one-action, clone-forward)
+   */
+  duplicateEvent(
+    spaceID: string,
+    eventID: string,
+  ): Observable<IDuplicateEventResponse> {
+    return this.http.post<IDuplicateEventResponse>(
+      `${this.eventUrl(spaceID, eventID)}/duplicate`,
       {},
     );
   }

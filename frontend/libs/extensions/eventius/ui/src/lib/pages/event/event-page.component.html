@@ -47,6 +47,15 @@
           </ion-label>
         </ion-item>
       }
+      @if (ev.capacity) {
+        <!-- Capacity only shown when cap is set (AC: cap-visible) -->
+        <ion-item>
+          <ion-label>
+            <p>Capacity</p>
+            <h3>{{ ev.confirmedHeadcount ?? 0 }} of {{ ev.capacity }} confirmed</h3>
+          </ion-label>
+        </ion-item>
+      }
     </ion-list>
 
     @if (error()) {
@@ -90,6 +99,17 @@
     </ion-button>
 
     @if (ev.status === 'active') {
+      <!-- Duplicate for next week: one-action, navigates to new event (AC: one-action) -->
+      <ion-button
+        expand="block"
+        fill="outline"
+        class="ion-margin-top"
+        [disabled]="duplicating()"
+        (click)="confirmDuplicate()"
+      >
+        {{ duplicating() ? 'Duplicating…' : 'Duplicate for next week' }}
+      </ion-button>
+
       <ion-button
         expand="block"
         color="danger"

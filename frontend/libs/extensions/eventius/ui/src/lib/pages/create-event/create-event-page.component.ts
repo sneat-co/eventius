@@ -59,6 +59,11 @@ export class CreateEventPageComponent {
   protected description = '';
   /** Event length in minutes (default 60); reuses Calendarius's duration model. */
   protected durationMinutes = 60;
+  /**
+   * Optional capacity cap (positive integer). Absence means uncapped — the
+   * field is NOT sent when empty. (AC: cap-visible)
+   */
+  protected capacityInput = '';
 
   protected readonly submitting = signal(false);
   protected readonly error = signal<string | undefined>(undefined);
@@ -76,7 +81,7 @@ export class CreateEventPageComponent {
     if (!this.canSubmit) {
       return;
     }
-    const request: ICreateEventRequest = {
+    const request: ICreateEventRequest & { capacity?: number } = {
       title: this.title.trim(),
       start: this.start,
       location: this.location.trim(),
@@ -87,6 +92,11 @@ export class CreateEventPageComponent {
     }
     if (this.durationMinutes > 0) {
       request.durationMinutes = this.durationMinutes;
+    }
+    // Only send capacity when the field is a positive integer (AC: cap-visible).
+    const capacityParsed = parseInt(this.capacityInput, 10);
+    if (this.capacityInput.trim() && capacityParsed > 0) {
+      request.capacity = capacityParsed;
     }
 
     this.submitting.set(true);

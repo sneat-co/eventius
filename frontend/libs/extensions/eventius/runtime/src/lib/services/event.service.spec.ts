@@ -98,4 +98,18 @@ describe('EventService', () => {
       .flush(sampleEvent);
     mock.verify();
   });
+
+  it('POSTs to duplicate and returns the new event id', () => {
+    // (AC: one-action, clone-forward) one POST, gets back the new event id.
+    service
+      .duplicateEvent('space1', 'evt1')
+      .subscribe((res) => expect(res.id).toBe('evt2'));
+
+    const req = httpMock.expectOne(
+      '/api4eventius/spaces/space1/events/evt1/duplicate',
+    );
+    expect(req.request.method).toBe('POST');
+    expect(req.request.body).toEqual({});
+    req.flush({ id: 'evt2' });
+  });
 });

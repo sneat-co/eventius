@@ -18,12 +18,25 @@
           <p>{{ ctx.eventLocation }}</p>
         </ion-label>
       </ion-item>
+      @if (ctx.capacity) {
+        <!-- Capacity shown only when cap is set (AC: cap-visible) -->
+        <ion-item>
+          <ion-note>
+            {{ ctx.confirmedHeadcount ?? 0 }} of {{ ctx.capacity }} confirmed
+          </ion-note>
+        </ion-item>
+      }
     </ion-list>
 
     @if (!ctx.open) {
       <!-- Cancelled / closed event: show a message instead of the form. -->
       <ion-text color="danger">
         <p>This event is no longer accepting RSVPs.</p>
+      </ion-text>
+    } @else if (eventFull() && !submitted()) {
+      <!-- Event is full before any interaction: yes is unavailable. (AC: cap-enforced) -->
+      <ion-text color="warning">
+        <p>This event is full. You can still respond with Maybe or No.</p>
       </ion-text>
     } @else if (submitted() && !editing()) {
       <!-- Confirmation after a successful submit. (AC: rsvp-can-be-changed) -->
@@ -39,6 +52,12 @@
         Change my response
       </ion-button>
     } @else {
+      @if (eventFull() && editing()) {
+        <!-- Event became full since the responder last responded. (AC: cap-enforced) -->
+        <ion-text color="warning">
+          <p>This event is now full. You can change to Maybe or No.</p>
+        </ion-text>
+      }
       <ion-list>
         @if (isOpenLink()) {
           <!-- Open link: the responder MUST self-identify (free text, no guest
@@ -63,7 +82,7 @@
           <ion-label>Will you attend?</ion-label>
         </ion-item>
         <ion-segment [(ngModel)]="status">
-          <ion-segment-button value="yes">
+          <ion-segment-button value="yes" [disabled]="isYesDisabled()">
             <ion-label>Yes</ion-label>
           </ion-segment-button>
           <ion-segment-button value="no">

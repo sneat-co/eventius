@@ -54,6 +54,20 @@
       ></ion-datetime>
     </ion-list>
 
+    <!-- Capacity: optional, empty means uncapped (AC: cap-visible) -->
+    <ion-list>
+      <ion-item>
+        <ion-input
+          label="Max attendees (optional)"
+          labelPlacement="stacked"
+          type="number"
+          min="1"
+          placeholder="Leave empty for uncapped"
+          [(ngModel)]="capacityInput"
+        ></ion-input>
+      </ion-item>
+    </ion-list>
+
     @if (error()) {
       <ion-text color="danger">{{ error() }}</ion-text>
     }

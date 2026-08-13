@@ -60,6 +60,13 @@ export class EditEventPageComponent implements OnInit {
   protected start = '';
   protected location = '';
   protected description = '';
+  /**
+   * Optional capacity cap — pre-filled from the event when set, empty means
+   * uncapped. Only sent in the update body when the user has a value or clears
+   * an existing cap (sent as null via the backend's *int). For simplicity we
+   * track it as a string and parse on save.
+   */
+  protected capacityInput = '';
 
   protected readonly loading = signal(true);
   protected readonly loadFailed = signal(false);
@@ -73,6 +80,10 @@ export class EditEventPageComponent implements OnInit {
         this.start = event.start;
         this.location = event.location;
         this.description = event.description ?? '';
+        // Pre-fill capacity when set (capacity field may be absent for uncapped events).
+        const evWithCap = event as { capacity?: number };
+        this.capacityInput =
+          evWithCap.capacity ? String(evWithCap.capacity) : '';
         this.loading.set(false);
       },
       error: (err: unknown) => {
@@ -96,12 +107,21 @@ export class EditEventPageComponent implements OnInit {
     if (!this.canSave) {
       return;
     }
-    const request: IUpdateEventRequest = {
+    const request: IUpdateEventRequest & { capacity?: number | null } = {
       title: this.title.trim(),
       start: this.start,
       location: this.location.trim(),
       description: this.description.trim(),
     };
+    // Send capacity only when the field has a positive integer value.
+    // Clearing the field sends null to remove the cap (backend accepts *int).
+    const capacityParsed = parseInt(this.capacityInput, 10);
+    if (this.capacityInput.trim() && capacityParsed > 0) {
+      request.capacity = capacityParsed;
+    } else if (!this.capacityInput.trim()) {
+      // Explicitly cleared — send null to signal "remove cap".
+      request.capacity = null;
+    }
 
     this.saving.set(true);
     this.error.set(undefined);

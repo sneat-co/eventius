@@ -21,10 +21,39 @@ import {
   EVENT_SERVICE,
   extractErrorMessage,
   IEvent,
+  IEventService,
 } from '@sneat/extension-eventius-contract';
+import { Observable } from 'rxjs';
+
+/**
+ * IEvent extended with capacity fields (omitempty from backend when cap is set).
+ * The published contract package pre-dates the capacity feature.
+ * (AC: cap-visible)
+ */
+interface IEventWithCapacity extends IEvent {
+  readonly capacity?: number;
+  readonly confirmedHeadcount?: number;
+}
+
+/** Shape returned by the duplicate endpoint. */
+interface IDuplicateEventResponse {
+  readonly id: string;
+}
+
+/**
+ * Locally-extended service interface that adds the duplicate operation.
+ * The base IEventService (contract 0.0.1) pre-dates this feature.
+ */
+interface IEventServiceWithDuplicate extends IEventService {
+  duplicateEvent(
+    spaceID: string,
+    eventID: string,
+  ): Observable<IDuplicateEventResponse>;
+}
 
 // Host screen showing a single event (GET) with host actions: edit (-> edit
-// page, PUT) and cancel (POST .../cancel). (AC: host-creates-event, only-host-edits)
+// page, PUT), cancel (POST .../cancel), and duplicate for next week (POST
+// .../duplicate). (AC: host-creates-event, only-host-edits, one-action, cap-visible)
 @Component({
   selector: 'eventius-event-page',
   templateUrl: './event-page.component.html',
@@ -46,7 +75,9 @@ import {
   ],
 })
 export class EventPageComponent implements OnInit {
-  private readonly eventService = inject(EVENT_SERVICE);
+  private readonly eventService = inject(
+    EVENT_SERVICE,
+  ) as IEventServiceWithDuplicate;
   private readonly router = inject(Router);
   private readonly alertCtrl = inject(AlertController);
 
@@ -54,10 +85,11 @@ export class EventPageComponent implements OnInit {
   readonly spaceID = input.required<string>();
   readonly eventID = input.required<string>();
 
-  protected readonly event = signal<IEvent | undefined>(undefined);
+  protected readonly event = signal<IEventWithCapacity | undefined>(undefined);
   protected readonly loading = signal(true);
   protected readonly error = signal<string | undefined>(undefined);
   protected readonly cancelling = signal(false);
+  protected readonly duplicating = signal(false);
 
   ngOnInit(): void {
     this.load();
@@ -68,7 +100,7 @@ export class EventPageComponent implements OnInit {
     this.error.set(undefined);
     this.eventService.getEvent(this.spaceID(), this.eventID()).subscribe({
       next: (event) => {
-        this.event.set(event);
+        this.event.set(event as IEventWithCapacity);
         this.loading.set(false);
       },
       error: (err: unknown) => {
@@ -156,12 +188,53 @@ export class EventPageComponent implements OnInit {
     this.error.set(undefined);
     this.eventService.cancelEvent(this.spaceID(), this.eventID()).subscribe({
       next: (event) => {
-        this.event.set(event);
+        this.event.set(event as IEventWithCapacity);
         this.cancelling.set(false);
       },
       error: (err: unknown) => {
         this.cancelling.set(false);
         this.error.set(extractErrorMessage(err, 'Failed to cancel event.'));
+      },
+    });
+  }
+
+  /**
+   * Confirm then duplicate the event forward one week. On success navigate to
+   * the new event's host view with replaceUrl so the back-button skips this
+   * page. (AC: one-action, clone-forward)
+   */
+  protected async confirmDuplicate(): Promise<void> {
+    const alert = await this.alertCtrl.create({
+      header: 'Duplicate for next week?',
+      message:
+        'Creates a new event one week ahead with the same details but no RSVPs or share links.',
+      buttons: [
+        { text: 'Cancel', role: 'cancel' },
+        {
+          text: 'Duplicate',
+          handler: () => {
+            this.duplicateEvent();
+          },
+        },
+      ],
+    });
+    await alert.present();
+  }
+
+  private duplicateEvent(): void {
+    this.duplicating.set(true);
+    this.error.set(undefined);
+    this.eventService.duplicateEvent(this.spaceID(), this.eventID()).subscribe({
+      next: (created) => {
+        this.duplicating.set(false);
+        void this.router.navigate(
+          ['/space', this.spaceType(), this.spaceID(), 'events', created.id],
+          { replaceUrl: true },
+        );
+      },
+      error: (err: unknown) => {
+        this.duplicating.set(false);
+        this.error.set(extractErrorMessage(err, 'Failed to duplicate event.'));
       },
     });
   }
