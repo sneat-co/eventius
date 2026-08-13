@@ -42,7 +42,8 @@ date math (incl. DST-adjacent weeks) and isolation of the source.
 **Id:** task-2
 **Verifies:** organiser-wedge/repeat-event#ac:one-action
 **Depends-On:** 1
-**Status:** in_progress
+**Status:** complete
+**Evidence:** efc4ce7
 
 "Duplicate for next week" on the event host view (web app): one interaction,
 lands on the new event's details/host view with the share action prominent.
