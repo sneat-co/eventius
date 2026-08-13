@@ -22,7 +22,7 @@
     "@sneat/space-services": "^0.22.0",
     "@sneat/ui": "^0.22.0",
     "@sneat/extension-eventius-contract": "^0.0.1",
-    "vitest": "^4.0.9"
+    "vitest": "^4.1.0"
   },
   "sideEffects": false
 }
