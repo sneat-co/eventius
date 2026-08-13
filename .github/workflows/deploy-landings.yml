@@ -7,6 +7,10 @@ name: Deploy landing + app (Cloudflare)
 #
 # Auth is org-level: CLOUDFLARE_API_TOKEN org secret + CLOUDFLARE_ACCOUNT_ID
 # org variable (an identifier, not a secret). No per-repo secrets needed.
+#
+# After a successful deploy, prod-smoke runs Playwright against the live site
+# to verify the full edge topology (lesson L2026-08-13-1220). Failure is an alarm
+# — the deploy already happened, but the workflow turns red so the team knows.
 on:
   workflow_dispatch:
   push:
@@ -31,3 +35,56 @@ jobs:
       smoke-command: node scripts/post-deploy-smoke.mjs https://eventius.app
     secrets:
       CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+
+  # Browser-level smoke: runs AFTER deploy, verifies the full serving topology
+  # (edge worker routing + Angular bootstrap + client-side routing) in a real
+  # Chromium browser. Lesson L2026-08-13-1220 enforcement.
+  prod-smoke:
+    name: prod-smoke (Playwright / chromium)
+    needs: deploy
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup pnpm + Node
+        uses: sneat-co/cicd/actions/setup-pnpm-node@main
+        with:
+          working-directory: frontend
+
+      - name: Get Playwright version
+        id: pw
+        run: echo "version=$(pnpm exec playwright --version | grep -oE '[0-9]+\.[0-9]+\.[0-9]+' | head -1)" >> "$GITHUB_OUTPUT"
+
+      - name: Cache Playwright browsers
+        id: pw-cache
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ steps.pw.outputs.version }}
+
+      - name: Install Playwright chromium + system deps
+        if: steps.pw-cache.outputs.cache-hit != 'true'
+        run: pnpm exec playwright install chromium --with-deps
+
+      - name: Install Playwright system deps (cache hit)
+        if: steps.pw-cache.outputs.cache-hit == 'true'
+        run: pnpm exec playwright install-deps chromium
+
+      - name: Run prod-smoke suite against https://eventius.app
+        working-directory: frontend/apps/eventius-app-e2e
+        env:
+          PROD_SMOKE_BASE_URL: https://eventius.app
+        run: pnpm exec playwright test --project=prod-smoke
+
+      - name: Upload Playwright report on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: prod-smoke-report
+          path: frontend/dist/.playwright
+          if-no-files-found: ignore
+          retention-days: 7

@@ -5,6 +5,11 @@ import { workspaceRoot } from '@nx/devkit';
 // For CI, you may want to set BASE_URL to the deployed application.
 const baseURL = process.env['BASE_URL'] || 'http://localhost:4200';
 
+// PROD_SMOKE_BASE_URL gates the prod-smoke project: when set, that project runs
+// against the live site topology; when absent, the project emits zero tests so
+// normal CI is completely unaffected.
+const prodSmokeBaseURL = process.env['PROD_SMOKE_BASE_URL'] || '';
+
 /**
  * See https://playwright.dev/docs/test-configuration.
  */
@@ -16,15 +21,19 @@ export default defineConfig({
     /* Collect trace when retrying the failed test. See https://playwright.dev/docs/trace-viewer */
     trace: 'on-first-retry',
   },
-  /* Run your local dev server before starting the tests */
-  webServer: {
-    command: 'pnpm exec nx run eventius-app:serve',
-    url: 'http://localhost:4200',
-    reuseExistingServer: true,
-    cwd: workspaceRoot,
-    // Cold CI builds the app on first request; allow generous startup time.
-    timeout: 180_000,
-  },
+  // When PROD_SMOKE_BASE_URL is set the suite hits the live site; no local server
+  // is needed (or wanted — starting one wastes minutes and masks issues). When the
+  // variable is absent the regular dev-server webServer applies to the local suite.
+  webServer: prodSmokeBaseURL
+    ? undefined
+    : {
+        command: 'pnpm exec nx run eventius-app:serve',
+        url: 'http://localhost:4200',
+        reuseExistingServer: true,
+        cwd: workspaceRoot,
+        // Cold CI builds the app on first request; allow generous startup time.
+        timeout: 180_000,
+      },
   projects: [
     {
       name: 'chromium',
@@ -39,6 +48,24 @@ export default defineConfig({
     {
       name: 'webkit',
       use: { ...devices['Desktop Safari'] },
+    },
+
+    // prod-smoke: runs ONLY when PROD_SMOKE_BASE_URL is set (post-deploy CI gate
+    // and on-demand local verification). No webServer — tests hit the live edge
+    // directly. When the env var is absent the spec skips all tests at runtime so
+    // the project definition is always present without affecting normal CI.
+    {
+      name: 'prod-smoke',
+      testMatch: '**/prod-smoke.spec.ts',
+      // Generous per-test timeout: CDN load + Angular bootstrap + client routing.
+      timeout: 90_000,
+      use: {
+        ...devices['Desktop Chrome'],
+        baseURL: prodSmokeBaseURL || 'http://localhost:4200',
+        // Generous timeouts: cold edge propagation + Angular bootstrap on real CDN.
+        actionTimeout: 45_000,
+        navigationTimeout: 60_000,
+      },
     },
   ],
 });
