@@ -1,5 +1,6 @@
 import { DatePipe } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
+import { ERROR_LOGGER } from '../error-logger.token';
 import { Component, OnInit, inject, input, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import {
@@ -84,6 +85,7 @@ interface IRsvpContextWithCapacity extends IRsvpContext {
 })
 export class RsvpPageComponent implements OnInit {
   private readonly rsvpService = inject(RSVP_SERVICE);
+  private readonly errorLogger = inject(ERROR_LOGGER);
 
   /** Opaque link token from the route, bound via component-input-binding. */
   readonly token = input.required<string>();
@@ -161,6 +163,7 @@ export class RsvpPageComponent implements OnInit {
       },
       error: (err: unknown) => {
         this.loading.set(false);
+        this.errorLogger.logError(err, 'This RSVP link is invalid.');
         this.error.set(extractErrorMessage(err, 'This RSVP link is invalid.'));
       },
     });
@@ -225,6 +228,7 @@ export class RsvpPageComponent implements OnInit {
             this.status = 'maybe';
           }
         } else {
+          this.errorLogger.logError(err, 'Failed to submit RSVP.');
           this.error.set(extractErrorMessage(err, 'Failed to submit RSVP.'));
         }
       },

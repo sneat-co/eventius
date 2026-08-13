@@ -1,4 +1,5 @@
 import { DatePipe } from '@angular/common';
+import { ERROR_LOGGER } from '../error-logger.token';
 import { Component, OnInit, inject, input, signal } from '@angular/core';
 import { Router } from '@angular/router';
 import {
@@ -79,6 +80,7 @@ export class EventPageComponent implements OnInit {
     EVENT_SERVICE,
   ) as IEventServiceWithDuplicate;
   private readonly router = inject(Router);
+  private readonly errorLogger = inject(ERROR_LOGGER);
   private readonly alertCtrl = inject(AlertController);
 
   readonly spaceType = input.required<string>();
@@ -105,6 +107,7 @@ export class EventPageComponent implements OnInit {
       },
       error: (err: unknown) => {
         this.loading.set(false);
+        this.errorLogger.logError(err, 'Failed to load event.');
         this.error.set(extractErrorMessage(err, 'Failed to load event.'));
       },
     });
@@ -193,6 +196,7 @@ export class EventPageComponent implements OnInit {
       },
       error: (err: unknown) => {
         this.cancelling.set(false);
+        this.errorLogger.logError(err, 'Failed to cancel event.');
         this.error.set(extractErrorMessage(err, 'Failed to cancel event.'));
       },
     });
@@ -234,6 +238,7 @@ export class EventPageComponent implements OnInit {
       },
       error: (err: unknown) => {
         this.duplicating.set(false);
+        this.errorLogger.logError(err, 'Failed to duplicate event.');
         this.error.set(extractErrorMessage(err, 'Failed to duplicate event.'));
       },
     });

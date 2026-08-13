@@ -1,6 +1,8 @@
+import { ERROR_LOGGER } from '../error-logger.token';
 import { Component, OnInit, inject, input, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
+import { CapacityInput, isCapacityCleared, parseCapacity } from '../parse-capacity';
 import {
   IonBackButton,
   IonButton,
@@ -51,6 +53,7 @@ import {
 export class EditEventPageComponent implements OnInit {
   private readonly eventService = inject(EVENT_SERVICE);
   private readonly router = inject(Router);
+  private readonly errorLogger = inject(ERROR_LOGGER);
 
   readonly spaceType = input.required<string>();
   readonly spaceID = input.required<string>();
@@ -66,7 +69,7 @@ export class EditEventPageComponent implements OnInit {
    * an existing cap (sent as null via the backend's *int). For simplicity we
    * track it as a string and parse on save.
    */
-  protected capacityInput = '';
+  protected capacityInput: CapacityInput = '';
 
   protected readonly loading = signal(true);
   protected readonly loadFailed = signal(false);
@@ -89,6 +92,7 @@ export class EditEventPageComponent implements OnInit {
       error: (err: unknown) => {
         this.loading.set(false);
         this.loadFailed.set(true);
+        this.errorLogger.logError(err, 'Failed to load event.');
         this.error.set(extractErrorMessage(err, 'Failed to load event.'));
       },
     });
@@ -115,10 +119,10 @@ export class EditEventPageComponent implements OnInit {
     };
     // Send capacity only when the field has a positive integer value.
     // Clearing the field sends null to remove the cap (backend accepts *int).
-    const capacityParsed = parseInt(this.capacityInput, 10);
-    if (this.capacityInput.trim() && capacityParsed > 0) {
-      request.capacity = capacityParsed;
-    } else if (!this.capacityInput.trim()) {
+    const capacity = parseCapacity(this.capacityInput);
+    if (capacity) {
+      request.capacity = capacity;
+    } else if (isCapacityCleared(this.capacityInput)) {
       // Explicitly cleared — send null to signal "remove cap".
       request.capacity = null;
     }
@@ -139,6 +143,7 @@ export class EditEventPageComponent implements OnInit {
         },
         error: (err: unknown) => {
           this.saving.set(false);
+          this.errorLogger.logError(err, 'Failed to save event.');
           this.error.set(extractErrorMessage(err, 'Failed to save event.'));
         },
       });

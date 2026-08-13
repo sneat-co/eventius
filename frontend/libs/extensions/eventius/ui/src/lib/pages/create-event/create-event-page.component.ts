@@ -1,6 +1,8 @@
+import { ERROR_LOGGER } from '../error-logger.token';
 import { Component, inject, input, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
+import { CapacityInput, parseCapacity } from '../parse-capacity';
 import {
   IonButton,
   IonButtons,
@@ -48,6 +50,7 @@ import {
 export class CreateEventPageComponent {
   private readonly eventService = inject(EVENTIUS_EVENT_SERVICE);
   private readonly router = inject(Router);
+  private readonly errorLogger = inject(ERROR_LOGGER);
 
   /** Host space the event is created in (from the route). */
   readonly spaceType = input.required<string>();
@@ -63,7 +66,7 @@ export class CreateEventPageComponent {
    * Optional capacity cap (positive integer). Absence means uncapped — the
    * field is NOT sent when empty. (AC: cap-visible)
    */
-  protected capacityInput = '';
+  protected capacityInput: CapacityInput = '';
 
   protected readonly submitting = signal(false);
   protected readonly error = signal<string | undefined>(undefined);
@@ -94,9 +97,9 @@ export class CreateEventPageComponent {
       request.durationMinutes = this.durationMinutes;
     }
     // Only send capacity when the field is a positive integer (AC: cap-visible).
-    const capacityParsed = parseInt(this.capacityInput, 10);
-    if (this.capacityInput.trim() && capacityParsed > 0) {
-      request.capacity = capacityParsed;
+    const capacity = parseCapacity(this.capacityInput);
+    if (capacity) {
+      request.capacity = capacity;
     }
 
     this.submitting.set(true);
@@ -113,6 +116,7 @@ export class CreateEventPageComponent {
       },
       error: (err: unknown) => {
         this.submitting.set(false);
+        this.errorLogger.logError(err, 'Failed to create event.');
         this.error.set(extractErrorMessage(err, 'Failed to create event.'));
       },
     });
