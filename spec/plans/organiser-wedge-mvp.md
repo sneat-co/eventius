@@ -28,8 +28,11 @@ first — links must resolve),
 [organiser-wedge-repeat-event](organiser-wedge-repeat-event.md), and
 [organiser-wedge-event-capacity](organiser-wedge-event-capacity.md).
 [game-room-cockpit-mvp](game-room-cockpit-mvp.md) depends on those reusable
-blocks as they become relevant and owns their standalone Ionic composition,
-business cockpit and optional Competios integration. Tasks 3 and 4 below are
+blocks as they become relevant and owns their standalone product composition,
+PrimeNG public journeys and cockpit shell, retained specialist Ionic
+Happening/calendar islands, and optional Competios integration. Either UI
+library may host a component from the other for a tested capability/reuse gap,
+but no screen duplicates state or equivalent controls. Tasks 3 and 4 below are
 the master acceptance gates for its first weekly-night slice, not a parallel
 implementation. The master's Tasks 1 and 2 run after that slice lands. Repeat
 and capacity are independent; either reusable block may ship first.
@@ -92,10 +95,11 @@ features ship.
 **Depends-On:** —
 **Status:** planning
 
-Add a public `/new-event` entry from the landing and `/app`. Compose the
-existing Ionic Happening, location/schedule, capacity and pricing components;
-persist only their typed draft state before any auth transition. **Publish
-event** is the first sign-in boundary; return to the same route, restore the
+Add a public `/new-event` entry from the landing and `/app`. Render it in the
+PrimeNG public shell while reusing framework-neutral Happening,
+location/schedule, capacity and pricing draft/validation logic; persist only
+its typed draft state before any auth transition. **Publish event** is the first
+sign-in boundary; return to the same route, restore the
 draft, resolve exactly one eligible organiser cockpit or show a minimal named
 chooser. When an event-organising business has none, reuse `RegisterBusiness`
 to create one company Space plus its optional venue location contact. Community
@@ -122,10 +126,14 @@ the landing while signed out and reaches the durable host URL after sign-in.
 **Depends-On:** 3
 **Status:** planning
 
-Make the host view the standalone control surface: ensure and display the open
+Make the PrimeNG cockpit host the standalone control surface with a real
+Space/Happening context side menu; never reserve an empty desktop panel and use
+a drawer on narrow screens. Preserve the mature Ionic Happening/calendar flows
+as explicit islands that return to this context. Ensure and display the open
 RSVP URL, provide clipboard plus visible-text fallback, show yes/maybe/no and
 confirmed/capacity rollups, and refresh safely while visible. Keep anonymous
-`/r/:token` submission and change-response working without auth. The existing
+`/r/:token` submission and change-response working without auth through the
+PrimeNG public shell. The existing
 **Duplicate for next week** action must navigate with replace semantics to the
 new host view, automatically expose its fresh link and prove no RSVP/link state
 copied from the source.
