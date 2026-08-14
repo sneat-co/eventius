@@ -95,10 +95,11 @@ features ship.
 **Depends-On:** —
 **Status:** planning
 
-Add a public `/new-event` entry from the landing and `/app`. Render it in the
-PrimeNG public shell while reusing framework-neutral Happening,
-location/schedule, capacity and pricing draft/validation logic; persist only
-its typed draft state before any auth transition. **Publish event** is the first
+Add a public `/new-event` entry from the landing and `/app`. Render PrimeNG page
+chrome around a headless reuse of the mature Ionic Happening/slot/pricing form,
+sharing its framework-neutral draft and validation logic without importing an
+Ionic header, split pane or navigation. Persist only its typed draft state
+before any auth transition. **Publish event** is the first
 sign-in boundary; return to the same route, restore the
 draft, resolve exactly one eligible organiser cockpit or show a minimal named
 chooser. When an event-organising business has none, reuse `RegisterBusiness`

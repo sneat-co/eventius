@@ -26,7 +26,7 @@ The end-to-end journey is the decomposition boundary:
 
 ```text
 eventius.app → Start running your game room
-  └─ signed-out PrimeNG Happening draft
+  └─ PrimeNG public page + signed-out Ionic Happening-form island
        ├─ organiser does nothing else: draft remains local; no account/write
        └─ Publish event → sign in
             └─ select existing cockpit OR create company cockpit + venue
@@ -50,8 +50,10 @@ forward, while a responder can reopen and change their response.
 Interactive public routes and the new authenticated cockpit shell use Angular
 with PrimeNG; static marketing remains Astro. The cockpit shell supplies a
 responsive context menu for Space, Happening and Tournament routes and never
-renders an empty desktop pane. The public form and RSVP views reuse
-framework-neutral Happening draft, validation and Eventius service logic.
+renders an empty desktop pane. The public draft page reuses the mature Ionic
+Happening/slot/pricing form body inside PrimeNG page chrome; RSVP and other
+public pages reuse framework-neutral validation and Eventius service logic in
+PrimeNG-native controls.
 Existing high-investment Ionic calendar and Happening/slot edit/pricing
 components remain lazy specialist islands. Other lightweight Ionic list/detail
 pages are migrated to the PrimeNG shell rather than copied indefinitely.
@@ -82,7 +84,8 @@ second resolver.
 | `/space/:spaceType/:spaceID/events/:eventID/edit` (`EditEventPageComponent`) | Authorised redirect to retained Ionic `/space/:spaceType/:spaceID/happening/:happeningID`; the legacy Eventius editor is removed. |
 | Event `invitees`, `share-links`, `responses` and `bring-along` child routes/components | Same child paths, replaced one-for-one by PrimeNG cockpit pages; each old Ionic page is deleted after its cold-route/E2E parity gate. |
 | `/space/:spaceType/:spaceID/calendar`, `/new-happening`, `/happening/:happeningID` | Newly mounted existing Calendarius Ionic calendar and Happening/slot edit/pricing islands; every exit returns to the invoking cockpit context. |
-| `/new-event` and `/r/:token` | PrimeNG public routes; the current Ionic RSVP renderer is removed after parity and route tests. |
+| `/new-event` | PrimeNG public page chrome hosting the headless existing Ionic Happening/slot/pricing form island; no Ionic header, split pane or route authority. |
+| `/r/:token` | PrimeNG-native public route; the current Ionic RSVP renderer is removed after parity and route tests. |
 | Public Event/Tournament and Book Online routes | PrimeNG under the exact public routing contract below. |
 | Eventius contracts, runtime services, draft schema and validators | Framework-neutral and shared by both presentations. |
 
@@ -118,28 +121,31 @@ At both widths the active menu item has `aria-current`; keyboard users can open
 the drawer, traverse every visible item, close every drawer/overlay with Escape
 and regain focus on its opener. Automated accessibility scans cover public,
 cockpit and Ionic-island routes and permit no serious or critical WCAG 2.2 AA
-violations. A production-build manifest records actual gzip bytes: public
-PrimeNG entry routes are at most 180 KiB initial JS+CSS and load no Ionic route
-chunk; the authenticated PrimeNG cockpit is at most 300 KiB before opening an
-island; first navigation into one retained Ionic island adds at most 220 KiB.
+violations. A production-build manifest records actual gzip bytes: the public
+PrimeNG shell and PrimeNG-native entry routes are at most 180 KiB initial JS+CSS
+and load no Ionic route chunk; `/new-event` may then lazy-load at most 220 KiB
+for its intentional Ionic form island. The authenticated PrimeNG cockpit is at
+most 300 KiB before opening an island; first navigation into any retained Ionic
+island adds at most 220 KiB.
 CSP smoke tests assert no blocked executable/style injection or hydration error.
 These replace the current undifferentiated 647.35 KiB estimated-transfer
 baseline; a mechanical budget cannot be raised by deleting an approved route.
 
 ## Tasks
 
-### Task 1: Assemble the signed-out PrimeNG Happening draft
+### Task 1: Assemble the signed-out mixed Happening draft
 
 **Id:** task-1
 **Verifies:** organiser-wedge/game-room-cockpit#ac:first-publish-creates-the-cockpit-once
 **Depends-On:** —
 **Status:** planning
 
-Add the public first-run route in the lazy public Angular/PrimeNG shell. Extract
-and reuse the existing framework-neutral Happening draft schema, validation and
-pricing orchestration, then render public schedule/location, capacity and price
-controls with PrimeNG. Do not import Ionic navigation/page chrome into this
-public route. Persist a versioned typed draft locally before authentication;
+Add the public first-run route in the lazy public Angular/PrimeNG shell. Refactor
+the mature Ionic Happening/slot/pricing form into a headless content component
+and reuse it inside the PrimeNG page, sharing the framework-neutral draft schema
+and validation. Do not import Ionic navigation, header or page chrome into this
+public route, and do not rebuild the same form in PrimeNG. Persist a versioned
+typed draft locally before authentication;
 **Publish event** is the only sign-in boundary and restores after success,
 cancellation, denial or refresh.
 

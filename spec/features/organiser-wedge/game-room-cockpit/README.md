@@ -93,6 +93,12 @@ is made per component: no page duplicates the same button, input, overlay or
 state in both libraries merely for visual preference. Shared contracts,
 validators, drafts and application services remain framework-neutral.
 
+The signed-out `/new-event` route is the deliberate public mixed case: its page
+chrome, guidance and submit journey are PrimeNG, while the mature Ionic
+Happening/slot/pricing form body is reused as a headless content island. It does
+not bring an Ionic header, split pane or competing navigation into the public
+route. RSVP, discovery and Book Online remain PrimeNG-native.
+
 Authenticated cockpit routes use a responsive PrimeNG application shell with a
 context side menu modelled on the established Sneat app Space menu. At Space
 level it exposes the selected game-room cockpit, dashboard, Happenings and
