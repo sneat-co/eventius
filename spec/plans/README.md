@@ -10,6 +10,7 @@ Canonical index of all plans in this repository. Each plan is a single Markdown 
 
 | Plan | Status | Source | Date | Owner |
 |---|---|---|---|---|
+| [game-room-cockpit-mvp](game-room-cockpit-mvp.md) | Draft | organiser-wedge/game-room-cockpit | 2026-08-14 | alex |
 | [organiser-wedge-event-capacity](organiser-wedge-event-capacity.md) | Draft | organiser-wedge/event-capacity | 2026-08-13 | alex |
 | [organiser-wedge-mvp](organiser-wedge-mvp.md) | Draft | organiser-wedge | 2026-08-13 | alex |
 | [organiser-wedge-repeat-event](organiser-wedge-repeat-event.md) | Draft | organiser-wedge/repeat-event | 2026-08-13 | alex |

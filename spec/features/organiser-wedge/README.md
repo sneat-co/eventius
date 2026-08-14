@@ -49,16 +49,26 @@ being **unbroken** — no step may require a Sneat account for participants or
 a second tool for the organiser.
 
 The standalone entry is equally direct. An organiser follows **Start a club
-night**, fills the complete event draft while signed out, and is asked to sign
-in only when they press **Publish event**. The draft survives successful,
-cancelled and failed sign-in. After authentication, Eventius asks about an
-**organising group** only when it cannot select one unambiguously; it does not
-send the organiser through the wider Sneat platform or expose the internal
-Space vocabulary. With no eligible group, Eventius creates a shared team Space
-using the group name already captured in the draft. Publishing creates the
-event, ensures its reusable open RSVP link and lands on the event host view
-with **Copy invite link** as the primary action. A cold reload reconstructs the
-same state from durable IDs rather than router state.
+night**, fills the complete Happening draft while signed out, and is asked to
+sign in only when they press **Publish event**. The draft composes the existing
+Ionic Happening editor, schedule/location, capacity and optional pricing blocks;
+it does not introduce a second Eventius event or price model. The draft survives
+successful, cancelled and failed sign-in.
+
+After authentication, Eventius resolves the organiser's **cockpit**: the real
+Sneat Space that privately owns the business or community operation. The UI
+lists eligible cockpits by name without exposing raw Space IDs or sending the
+organiser through the wider Sneat platform. An event-organising business can
+create a company cockpit using the existing business-registration flow; its
+venue is the existing location contact. Existing club/group Spaces remain
+valid for community organisers. The cockpit owns the canonical Calendarius
+Happening, its prices, roles and venue data; Eventius supplies the guided
+coordination surface.
+
+Publishing creates that Happening once, ensures its reusable open RSVP link and
+lands on the event host view with **Copy invite link** as the primary action. A
+cold reload reconstructs the same state from durable Space/Happening IDs rather
+than router state.
 
 The host view keeps the loop on one surface: it shows the current yes/maybe/no
 rollup and confirmed headcount, refreshes while the organiser watches, keeps
@@ -72,6 +82,7 @@ accounts are outside this wedge.
 
 | Feature | Summary |
 |---|---|
+| [game-room-cockpit](game-room-cockpit/README.md) | The flagship business cockpit: company Space, venue, canonical priced Happenings, public coordination, Book Online and optional Competios tournament operations. |
 | [share-links](share-links/README.md) | Reliable public RSVP share links: injected public origin, resolvable minted URLs, minted-link smoke. |
 | [repeat-event](repeat-event/README.md) | Same again next Thursday: clone-forward duplication of an event for recurring nights. |
 | [event-capacity](event-capacity/README.md) | Capacity cap for an event with live count-against-cap; waitlist later. |
@@ -90,13 +101,15 @@ organiser.
 ### AC: standalone-draft-publishes-after-auth
 
 **Given** a signed-out organiser who does not know the wider Sneat platform
-**When** they open the standalone club-night entry, fill group, title, date,
-time, location, capacity and optional description, and press **Publish event**
+**When** they open the standalone club-night entry, fill organiser name, title,
+date, time, location, capacity, optional description and optional existing
+Happening pricing, and press **Publish event**
 **Then** no write or anonymous account exists before sign-in; successful
-sign-in restores the exact draft, resolves or creates the organising group,
-publishes once, ensures one reusable open RSVP link and replaces the form URL
-with the durable host URL; cancelled, failed and retried sign-in retain the
-draft without duplicating the event.
+sign-in restores the exact draft, resolves or creates the organiser cockpit,
+publishes one canonical Happening with its pricing, ensures one reusable open
+RSVP link and replaces the form URL with the durable host URL; cancelled,
+failed and retried sign-in retain the draft without duplicating the cockpit or
+Happening.
 
 ### AC: one-host-view-runs-the-weekly-loop
 

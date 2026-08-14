@@ -14,31 +14,37 @@ status: Draft
 
 Master plan for the organiser wedge (`spec/features/organiser-wedge/**`) —
 the Eventius work of the organiser-GTM engagement (backstage
-`consulting/engagements/2026-08-organiser-gtm/`). The engineering lands in
-three child plans; this master owns the umbrella outcomes: the weekly loop
-runs unbroken on production, and the shipped surfaces stay honest.
+`consulting/engagements/2026-08-organiser-gtm/`). Three capability child plans
+provide link sharing, repeat and capacity; the Game Room Cockpit child plan
+assembles them into the flagship journey. This master owns the umbrella
+outcomes: the weekly loop runs unbroken on production, and the shipped surfaces
+stay honest.
 
 ## Approach
 
-Child plans carry the build, in priority order:
+Capability child plans carry the reusable blocks, in priority order:
 [organiser-wedge-share-links](organiser-wedge-share-links.md) (distribution
 first — links must resolve),
 [organiser-wedge-repeat-event](organiser-wedge-repeat-event.md), and
-[organiser-wedge-event-capacity](organiser-wedge-event-capacity.md). The
-master's own tasks are the umbrella gates, run once the children land:
-a production walkthrough of the whole loop, and an honest-surface review.
-Repeat-event and event-capacity are independent of each other; either may
-ship first.
+[organiser-wedge-event-capacity](organiser-wedge-event-capacity.md).
+[game-room-cockpit-mvp](game-room-cockpit-mvp.md) depends on those reusable
+blocks as they become relevant and owns their standalone Ionic composition,
+business cockpit and optional Competios integration. Tasks 3 and 4 below are
+the master acceptance gates for its first weekly-night slice, not a parallel
+implementation. The master's Tasks 1 and 2 run after that slice lands. Repeat
+and capacity are independent; either reusable block may ship first.
 
 The remaining integration work packages those completed capabilities into a
 standalone journey that never exposes the broader platform navigation:
 
 ```text
 landing / /app
-  └─ Start a club night → /new-event (signed-out durable draft)
+  └─ Start a club night → /new-event (signed-out Happening draft)
        └─ Publish event → /login#/new-event?publish=1
-            └─ authenticated resume → organising-group resolution
-                 └─ create event + ensure open link
+            └─ authenticated resume → organiser-cockpit resolution
+                 ├─ choose existing company/club/group cockpit
+                 ├─ or create company cockpit + venue contact
+                 └─ selected cockpit → create canonical Happening + ensure open link
                       └─ /space/:type/:spaceID/events/:eventID (host view)
                            ├─ Copy invite link → /r/:token (anonymous responder)
                            │                         └─ yes/maybe/no → host rollup refreshes
@@ -86,21 +92,28 @@ features ship.
 **Depends-On:** —
 **Status:** planning
 
-Add a public `/new-event` entry from the landing and `/app`. Persist the typed
-group/title/date/time/location/duration/capacity/description draft before any
-auth transition. **Publish event** is the first sign-in boundary; return to the
-same route, restore the draft, resolve exactly one eligible organising group or
-show a minimal group chooser, create a shared team Space from the drafted group
-name when none exists, then create the event and ensure its idempotent open
-RSVP link. Successful creation uses the returned Space/Event IDs and
-`replaceUrl` to the host view; cancel, denial, outage and ambiguous completion
-stay recoverable without a second event.
+Add a public `/new-event` entry from the landing and `/app`. Compose the
+existing Ionic Happening, location/schedule, capacity and pricing components;
+persist only their typed draft state before any auth transition. **Publish
+event** is the first sign-in boundary; return to the same route, restore the
+draft, resolve exactly one eligible organiser cockpit or show a minimal named
+chooser. When an event-organising business has none, reuse `RegisterBusiness`
+to create one company Space plus its optional venue location contact. Community
+club/group Spaces remain selectable. Do not expose raw Space IDs or create a
+parallel Eventius event/price aggregate.
+
+Create the canonical Calendarius Happening inside that cockpit and ensure its
+idempotent open RSVP link. Successful creation uses the returned
+Space/Happening IDs and `replaceUrl` to the host view; cancel, denial, outage
+and ambiguous completion stay recoverable without a second cockpit or
+Happening.
 
 **Isolation evidence:** route tests prove no server mutation while signed out;
-component tests cover full draft round-trip through login, zero/one/many group
-resolution, double-submit protection, partial create/link recovery and cold
-reload; one browser journey starts on the landing while signed out and reaches
-the durable host URL after sign-in.
+component tests cover full draft round-trip through login, zero/one/many
+cockpit resolution, company-cockpit creation through the existing registrar,
+Happening pricing preservation, double-submit protection, partial
+cockpit/Happening/link recovery and cold reload; one browser journey starts on
+the landing while signed out and reaches the durable host URL after sign-in.
 
 ### Task 4: Guided host, sharing and live weekly loop
 
