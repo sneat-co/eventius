@@ -12,6 +12,9 @@ export default [
         'error',
         {
           ignoredFiles: ['{projectRoot}/eslint.config.{js,cjs,mjs,ts,cts,mts}'],
+          // Test-only import (spec files); declaring it as a dependency
+          // makes Dependabot classify test-chain CVEs as runtime exposure.
+          ignoredDependencies: ['vitest'],
         },
       ],
     },
