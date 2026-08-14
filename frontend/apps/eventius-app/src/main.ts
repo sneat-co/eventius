@@ -1,5 +1,8 @@
 // Main entry point for eventius.app
 import { ErrorHandler } from '@angular/core';
+import { provideAnimationsAsync } from '@angular/platform-browser/animations/async';
+import { providePrimeNG } from 'primeng/config';
+import Aura from '@primeuix/themes/aura';
 import { bootstrapApplication } from '@angular/platform-browser';
 import {
   provideRouter,
@@ -18,7 +21,6 @@ import { provideEventius } from '@sneat/extension-eventius';
 import { App } from './app/app';
 import { appRoutes } from './app/app.routes';
 import { eventiusAppEnvironmentConfig } from './environments/environment';
-import { registerIonicons } from './register-ionicons';
 
 // Uncaught errors must reach the user, not just the console: the standard
 // providers wrap Angular's DEFAULT (console-only) handler with chunk-reload
@@ -33,6 +35,8 @@ class ErrorLoggerErrorHandler implements ErrorHandler {
 
 bootstrapApplication(App, {
   providers: [
+    provideAnimationsAsync(),
+    providePrimeNG({ theme: { preset: Aura } }),
     ...getStandardSneatProviders(eventiusAppEnvironmentConfig),
     // AFTER getStandardSneatProviders so this ErrorHandler wins (last-wins,
     // same sanctioned override seam as SneatApiBaseUrl).
@@ -62,5 +66,3 @@ bootstrapApplication(App, {
     ...provideEventius(),
   ],
 }).catch((err) => console.error(err));
-
-registerIonicons();

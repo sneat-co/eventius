@@ -1,77 +1,20 @@
-import { Component, computed, inject } from '@angular/core';
-import { toSignal } from '@angular/core/rxjs-interop';
-import { NavigationEnd, Router, RouterLink } from '@angular/router';
-import {
-  IonApp,
-  IonContent,
-  IonHeader,
-  IonMenu,
-  IonRouterOutlet,
-  IonSplitPane,
-  IonTitle,
-  IonToolbar,
-} from '@ionic/angular/standalone';
+import { Component } from '@angular/core';
+import { RouterOutlet } from '@angular/router';
 import { BaseAppComponent } from '@sneat/app';
-import { AuthMenuItemComponent } from '@sneat/auth-ui';
-import { filter, map } from 'rxjs';
+import { CockpitShellComponent } from './cockpit/cockpit-shell.component';
 
 // Extends BaseAppComponent for the shared app lifecycle (redirect sign-in
-// completion, title strategy, analytics, current-space clearing). Hosts a side
-// menu (like sneat-app): on a space route it renders that space's menu via the
-// named "menu" outlet (which the space routes mount EventiusSpaceMenuComponent
-// into — without this outlet the space route fails to activate and its pages,
-// e.g. the calendar, never render); elsewhere it shows the signed-in user.
+// completion, title strategy, analytics and current-space clearing. The shell
+// owns navigation presentation only: public/auth routes get no private menu,
+// while Space routes receive the responsive cockpit context menu.
 @Component({
   selector: 'eventius-root',
   template: `
-    <ion-app>
-      <ion-split-pane contentId="main">
-        <ion-menu menuId="mainMenu" contentId="main" #menu>
-          <ion-header>
-            <ion-toolbar color="light">
-              <ion-title [routerLink]="'/'" tappable (click)="menu.close()">
-                Eventius
-              </ion-title>
-            </ion-toolbar>
-          </ion-header>
-          <ion-content>
-            @if (showRouteMenu()) {
-              <ion-router-outlet name="menu" [animated]="false" />
-            } @else {
-              <sneat-auth-menu-item />
-            }
-          </ion-content>
-        </ion-menu>
-        <ion-router-outlet id="main" />
-      </ion-split-pane>
-    </ion-app>
+    <eventius-cockpit-shell><router-outlet /></eventius-cockpit-shell>
   `,
   imports: [
-    IonApp,
-    IonSplitPane,
-    IonMenu,
-    IonHeader,
-    IonToolbar,
-    IonTitle,
-    IonContent,
-    IonRouterOutlet,
-    RouterLink,
-    AuthMenuItemComponent,
+    CockpitShellComponent,
+    RouterOutlet,
   ],
 })
-export class App extends BaseAppComponent {
-  private readonly appRouter = inject(Router);
-
-  private readonly currentUrl = toSignal(
-    this.appRouter.events.pipe(
-      filter((event) => event instanceof NavigationEnd),
-      map((event) => event.urlAfterRedirects),
-    ),
-    { initialValue: this.appRouter.url },
-  );
-
-  // On a space route, render the space-specific side menu via the named outlet.
-  protected readonly showRouteMenu = computed(() =>
-    this.currentUrl().startsWith('/space/'),
-  );
-}
+export class App extends BaseAppComponent {}

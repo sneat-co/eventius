@@ -17,17 +17,6 @@ export const eventiusSpaceRoutes: Route[] = [
     providers: [SpaceComponentBaseParams],
     children: [
       {
-        // eventius-specific side menu (space selector + Events nav) instead of
-        // the generic SpaceMenuComponent, which hardcodes every sneat-app
-        // extension (Assets, Budget, Contacts, …) — none of which exist here.
-        path: '',
-        outlet: 'menu',
-        loadComponent: () =>
-          import('@sneat/extension-eventius-ui').then(
-            (m) => m.EventiusSpaceMenuComponent,
-          ),
-      },
-      {
         // The events list is the space's main page for eventius.
         path: '',
         pathMatch: 'full',

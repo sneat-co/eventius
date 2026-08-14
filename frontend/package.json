@@ -2,7 +2,9 @@
   "name": "@sneat/eventius-frontend",
   "version": "0.0.0",
   "license": "MIT",
-  "scripts": {},
+  "scripts": {
+    "eventius:bundle-budget": "node tools/eventius-bundle-budget.mjs"
+  },
   "private": true,
   "dependencies": {
     "@angular-devkit/build-angular": "21.2.17",
@@ -20,6 +22,7 @@
     "@capacitor/core": "8.3.3",
     "@ionic/angular": "8.8.6",
     "@ionic/core": "8.8.6",
+    "@primeuix/themes": "1.2.4",
     "@sneat/api": "0.22.0",
     "@sneat/app": "0.22.0",
     "@sneat/auth-core": "0.22.0",
@@ -51,6 +54,7 @@
     "express": "^4.21.2",
     "firebase": "12.13.0",
     "ionicons": "^8.0.13",
+    "primeng": "21.0.4",
     "qrcode": "^1.5.4",
     "rxjs": "~7.8.0",
     "zone.js": "0.16.0"
