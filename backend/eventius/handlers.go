@@ -1,6 +1,7 @@
 package eventius
 
 import (
+	"context"
 	"crypto/rand"
 	"encoding/hex"
 	"encoding/json"
@@ -19,20 +20,21 @@ type IDGen func() string
 // Handler wires the event HTTP endpoints onto a store with the auth/membership
 // ports. It implements the operations in typespec/api4eventius.tsp.
 type Handler struct {
-	store            EventStore
-	invitations      InvitationStore
-	slots            SlotStore
-	links            LinkStore
-	rsvps            RsvpStore
-	membership       Membership
-	identity         UserIdentity
-	enricher         GraphEnricher
-	happenings       HappeningCreator
-	attention        AttentionStore
-	attentionEmitter AttentionEmitter
-	now              Clock
-	newID            IDGen
-	publicBaseURL    string
+	store                EventStore
+	invitations          InvitationStore
+	slots                SlotStore
+	links                LinkStore
+	rsvps                RsvpStore
+	membership           Membership
+	identity             UserIdentity
+	enricher             GraphEnricher
+	happenings           HappeningCreator
+	attention            AttentionStore
+	attentionEmitter     AttentionEmitter
+	attendanceAuthorizer InvitationSubmissionAuthorizer
+	now                  Clock
+	newID                IDGen
+	publicBaseURL        string
 }
 
 // DefaultPublicBaseURL is the fallback when no public base URL is configured. RSVP
@@ -85,6 +87,19 @@ func WithAttentionStore(s AttentionStore) HandlerOption {
 // WithAttentionEmitter sets the AttentionEmitter on the Handler.
 func WithAttentionEmitter(e AttentionEmitter) HandlerOption {
 	return func(h *Handler) { h.attentionEmitter = e }
+}
+
+// InvitationSubmissionAuthorizer applies a stricter rule to a subset of
+// invitation links. Ordinary Eventius invitations remain bearer-link capable;
+// the Competios adapter uses this hook to require its bound account/guardian.
+type InvitationSubmissionAuthorizer interface {
+	AuthorizeInvitationSubmission(ctx context.Context, spaceID, happeningID, invitationID, accountID string) error
+}
+
+// WithInvitationSubmissionAuthorizer applies an additional authorization check
+// before a per-invitee RSVP is persisted.
+func WithInvitationSubmissionAuthorizer(authorizer InvitationSubmissionAuthorizer) HandlerOption {
+	return func(h *Handler) { h.attendanceAuthorizer = authorizer }
 }
 
 func randomID() string {
