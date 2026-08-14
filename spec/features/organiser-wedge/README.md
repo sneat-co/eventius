@@ -48,6 +48,26 @@ child feature specifies one segment of this loop; this umbrella owns the loop
 being **unbroken** — no step may require a Sneat account for participants or
 a second tool for the organiser.
 
+The standalone entry is equally direct. An organiser follows **Start a club
+night**, fills the complete event draft while signed out, and is asked to sign
+in only when they press **Publish event**. The draft survives successful,
+cancelled and failed sign-in. After authentication, Eventius asks about an
+**organising group** only when it cannot select one unambiguously; it does not
+send the organiser through the wider Sneat platform or expose the internal
+Space vocabulary. With no eligible group, Eventius creates a shared team Space
+using the group name already captured in the draft. Publishing creates the
+event, ensures its reusable open RSVP link and lands on the event host view
+with **Copy invite link** as the primary action. A cold reload reconstructs the
+same state from durable IDs rather than router state.
+
+The host view keeps the loop on one surface: it shows the current yes/maybe/no
+rollup and confirmed headcount, refreshes while the organiser watches, keeps
+the share link copyable, and offers **Duplicate for next week**. Duplication
+lands on the newly created event host view with a fresh RSVP state and a new
+share link; the source remains unchanged. Error, full-capacity, offline and
+retry states remain explicit. Full recurrence, waitlists and participant
+accounts are outside this wedge.
+
 ## Contents
 
 | Feature | Summary |
@@ -66,6 +86,29 @@ with headcounts → duplicate for next week)
 **Then** every step completes using only Eventius surfaces plus their own
 chat, with no participant account creation and no second tool for the
 organiser.
+
+### AC: standalone-draft-publishes-after-auth
+
+**Given** a signed-out organiser who does not know the wider Sneat platform
+**When** they open the standalone club-night entry, fill group, title, date,
+time, location, capacity and optional description, and press **Publish event**
+**Then** no write or anonymous account exists before sign-in; successful
+sign-in restores the exact draft, resolves or creates the organising group,
+publishes once, ensures one reusable open RSVP link and replaces the form URL
+with the durable host URL; cancelled, failed and retried sign-in retain the
+draft without duplicating the event.
+
+### AC: one-host-view-runs-the-weekly-loop
+
+**Given** a published club night with its open link
+**When** the organiser copies the link, anonymous people submit and change
+yes/maybe/no responses with headcounts, and the organiser leaves the host view
+open
+**Then** the host view shows the refreshed response rollup and capacity without
+requiring a participant account; **Duplicate for next week** creates one
+isolated event seven days later and navigates with replace semantics to its
+host view, where the fresh link is prominent and the source responses are
+absent.
 
 ### AC: honest-surface
 
