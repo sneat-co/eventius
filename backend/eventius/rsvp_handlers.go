@@ -83,6 +83,20 @@ func (h *Handler) submitRsvp(w http.ResponseWriter, r *http.Request) {
 	// viaAccount is true only when a valid bearer identity is present. An absent
 	// or invalid token is allowed (anonymous) and yields false — never rejected.
 	responderUserID, viaAccount := h.caller(r)
+	if link.Kind == LinkInvitee && h.attendanceAuthorizer != nil {
+		if err := h.attendanceAuthorizer.AuthorizeInvitationSubmission(r.Context(), link.SpaceID, link.EventID, link.InvitationID, responderUserID); err != nil {
+			if errors.Is(err, ErrAttendanceForbidden) {
+				writeError(w, http.StatusForbidden, "forbidden", "sign in with the invited account or guardian to RSVP for attendance")
+				return
+			}
+			if errors.Is(err, ErrAttendanceNotFound) {
+				writeError(w, http.StatusConflict, "conflict", "attendance invitation is no longer open")
+				return
+			}
+			writeError(w, http.StatusInternalServerError, "internal", "failed to authorize attendance RSVP")
+			return
+		}
+	}
 
 	// RSVP keying (plan-time decision (c)):
 	//   - invitee link: key by the invitation, so one current RSVP exists per
@@ -209,6 +223,21 @@ func (h *Handler) updateRsvp(w http.ResponseWriter, r *http.Request) {
 	// viaAccount reflects this submission; attribution (invitationID and any
 	// self-identified name) is preserved from the original RSVP.
 	_, viaAccount := h.caller(r)
+	if link.Kind == LinkInvitee && h.attendanceAuthorizer != nil {
+		responderUserID, _ := h.caller(r)
+		if err := h.attendanceAuthorizer.AuthorizeInvitationSubmission(r.Context(), link.SpaceID, link.EventID, link.InvitationID, responderUserID); err != nil {
+			if errors.Is(err, ErrAttendanceForbidden) {
+				writeError(w, http.StatusForbidden, "forbidden", "sign in with the invited account or guardian to RSVP for attendance")
+				return
+			}
+			if errors.Is(err, ErrAttendanceNotFound) {
+				writeError(w, http.StatusConflict, "conflict", "attendance invitation is no longer open")
+				return
+			}
+			writeError(w, http.StatusInternalServerError, "internal", "failed to authorize attendance RSVP")
+			return
+		}
+	}
 
 	updated := Rsvp{
 		ID:                       existing.ID,
