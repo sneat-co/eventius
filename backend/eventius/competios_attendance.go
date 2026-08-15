@@ -188,14 +188,31 @@ func (s *CompetiosAttendance) EnsureAttendanceInviteeInvitation(ctx context.Cont
 	if err != nil {
 		return facade4eventius.AttendanceStatusProjection{}, err
 	}
-	// A replay leaves the closure untouched: its canonical invitation and link
-	// were already created by the command this request replays.
-	if invitation.InvitationID != "" {
-		if err := s.ensureCanonicalInvitation(ctx, event, invitation); err != nil {
+	// A replay leaves the closure untouched, so reload the bridge it recorded.
+	// The canonical invitation and link live outside the command transaction:
+	// re-running their get-or-create is what repairs an earlier call that
+	// committed the bridge and then failed before writing them.
+	if invitation.InvitationID == "" {
+		if event, invitation, err = s.loadInvitation(ctx, projection.AttendanceInvitationID); err != nil {
 			return facade4eventius.AttendanceStatusProjection{}, err
 		}
 	}
+	if err := s.ensureCanonicalInvitation(ctx, event, invitation); err != nil {
+		return facade4eventius.AttendanceStatusProjection{}, err
+	}
 	return projection, nil
+}
+
+func (s *CompetiosAttendance) loadInvitation(ctx context.Context, invitationID facade4eventius.AttendanceInvitationID) (attendanceEventRecord, attendanceInvitationRecord, error) {
+	invitation, err := s.repository.GetInvitationByID(ctx, invitationID)
+	if err != nil {
+		return attendanceEventRecord{}, attendanceInvitationRecord{}, err
+	}
+	event, err := s.repository.GetEventByID(ctx, invitation.AttendanceEventID)
+	if err != nil {
+		return attendanceEventRecord{}, attendanceInvitationRecord{}, err
+	}
+	return event, invitation, nil
 }
 
 func (s *CompetiosAttendance) ensureCanonicalInvitation(ctx context.Context, event attendanceEventRecord, invitation attendanceInvitationRecord) error {
