@@ -5,7 +5,7 @@
 // (Astro landing) and serves the Angular SPA shell for all other paths; this
 // spec asserts that contract holds across the four paths most likely to regress:
 //
-//   (a) /            → Astro landing (title + CTA anchor → /app)
+//   (a) /            → Astro landing (title + CTA anchor → /new-event)
 //   (b) /app         → Angular SPA boots, no NG04002, URL survives on /app
 //   (c) /unknown     → worker fallback delivers SPA shell, client router
 //                      catches it (catch-all) and lands on /app
@@ -40,7 +40,7 @@ test.beforeEach(() => {
 // ---------------------------------------------------------------------------
 // (a) Landing: GET / → Astro page, NOT the Angular shell
 // ---------------------------------------------------------------------------
-test('/ serves the Astro landing with correct title and CTA pointing at /app', async ({
+test('/ serves the Astro landing with its CTA pointing at the signed-out draft', async ({
   page,
 }) => {
   await page.goto('/');
@@ -55,13 +55,15 @@ test('/ serves the Astro landing with correct title and CTA pointing at /app', a
   // worker is serving the wrong half.
   await expect(page.locator('eventius-root')).not.toBeAttached();
 
-  // CTA anchors on the landing page link to /app (the published entry URL for
-  // the app). There are two: hero CTA + final CTA band. Both must be present.
-  // Regression: if the route disappears or is renamed, users click and hit NG04002.
-  const ctaLinks = page.locator('a[href="/app"]');
+  // Start CTAs enter the public draft. Sign-in happens only when Publish is
+  // pressed; sending this click to /app would reintroduce the auth-first wedge.
+  const ctaLinks = page.locator('a[href="/new-event"]');
   await expect(ctaLinks.first()).toBeVisible();
   const count = await ctaLinks.count();
-  expect(count, 'expected at least 2 CTA anchors pointing at /app').toBeGreaterThanOrEqual(2);
+  expect(
+    count,
+    'expected the header, hero and final CTAs to point at /new-event',
+  ).toBeGreaterThanOrEqual(3);
 });
 
 // ---------------------------------------------------------------------------
