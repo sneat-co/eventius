@@ -1,5 +1,6 @@
 import { Route } from '@angular/router';
 import { SpaceComponentBaseParams } from '@sneat/space-components';
+import { provideEventius } from '@sneat/extension-eventius';
 
 // Thin, eventius-only space shell. It provides SpaceComponentBaseParams (which
 // resolves the active space from the :spaceType/:spaceID route params) to all
@@ -14,7 +15,7 @@ import { SpaceComponentBaseParams } from '@sneat/space-components';
 export const eventiusSpaceRoutes: Route[] = [
   {
     path: '',
-    providers: [SpaceComponentBaseParams],
+    providers: [SpaceComponentBaseParams, ...provideEventius()],
     children: [
       {
         // The events list is the space's main page for eventius.

@@ -1,49 +1,21 @@
 import { appRoutes } from './app.routes';
 
 describe('appRoutes', () => {
-  it('serves an authenticated home component at the root path', () => {
-    const root = appRoutes.find((r) => r.path === '');
-    expect(root?.pathMatch).toBe('full');
-    // Root must render a landing component, NOT redirect to login (which would
-    // bounce signed-in users straight back to the login page).
-    expect(root?.redirectTo).toBeUndefined();
-    expect(typeof root?.loadComponent).toBe('function');
-  });
-
-  it('guards the root path so unauthenticated users go to login', () => {
-    const root = appRoutes.find((r) => r.path === '');
-    expect(root?.canActivate?.length).toBeGreaterThan(0);
-    expect(typeof root?.data?.['authGuardPipe']).toBe('function');
-  });
-
-  it('keeps the public RSVP responder route un-gated and top-level', () => {
-    const rsvp = appRoutes.find((r) => r.path === 'r/:token');
-    expect(rsvp).toBeDefined();
-    // No auth guard: an invitee follows this link anonymously.
+  it('keeps RSVP public and lazily isolates its Firebase/Eventius providers', () => {
+    const rsvp = appRoutes.find((route) => route.path === 'r/:token');
     expect(rsvp?.canActivate).toBeUndefined();
-    expect(typeof rsvp?.loadComponent).toBe('function');
+    expect(typeof rsvp?.loadChildren).toBe('function');
+    expect(rsvp?.providers).toBeUndefined();
   });
 
-  it('mounts the space-scoped routes lazily', () => {
-    const space = appRoutes.find((r) => r.path === 'space/:spaceType/:spaceID');
-    expect(space).toBeDefined();
-    expect(typeof space?.loadChildren).toBe('function');
+  it('loads auth and authenticated route trees lazily from the lightweight root', () => {
+    const emptyTrees = appRoutes.filter((route) => route.path === '');
+    expect(emptyTrees).toHaveLength(2);
+    expect(emptyTrees.every((route) => typeof route.loadChildren === 'function')).toBe(true);
   });
 
-  // PUBLISHED-ENTRY CONTRACT: the Astro landing's CTAs link to /app and the
-  // edge worker serves the SPA shell for it (landings/worker.js). Every URL
-  // published outside the SPA must resolve to a real route — this is the test
-  // that was missing when /app threw NG04002 in production.
-  it('serves the app home at the published /app entry URL', () => {
-    const app = appRoutes.find((r) => r.path === 'app');
-    expect(app?.pathMatch).toBe('full');
-    expect(typeof app?.loadComponent).toBe('function');
-    expect(app?.canActivate?.length).toBeGreaterThan(0);
-  });
-
-  it('resolves unknown paths via a trailing catch-all instead of NG04002', () => {
-    const last = appRoutes[appRoutes.length - 1];
-    expect(last.path).toBe('**');
-    expect(last.redirectTo).toBe('app');
+  it('keeps sign-out and catch-all behavior', () => {
+    expect(appRoutes.find((route) => route.path === 'signed-out')?.redirectTo).toBe('login');
+    expect(appRoutes.at(-1)).toMatchObject({ path:'**', redirectTo:'app' });
   });
 });

@@ -53,6 +53,11 @@
       },
       "defaultConfiguration": "production"
     },
+    "bundle-budget": {
+      "executor": "nx:run-commands",
+      "dependsOn": ["build"],
+      "options": { "command": "node tools/eventius-bundle-budget.mjs" }
+    },
     "serve": {
       "continuous": true,
       "executor": "@angular/build:dev-server",

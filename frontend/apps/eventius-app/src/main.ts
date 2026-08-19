@@ -1,6 +1,5 @@
 // Main entry point for eventius.app
 import { ErrorHandler } from '@angular/core';
-import { provideAnimationsAsync } from '@angular/platform-browser/animations/async';
 import { providePrimeNG } from 'primeng/config';
 import Aura from '@primeuix/themes/aura';
 import { bootstrapApplication } from '@angular/platform-browser';
@@ -16,8 +15,6 @@ import {
 } from '@sneat/app';
 import { ErrorLogger, IErrorLogger, SneatApp } from '@sneat/core';
 import { ChunkLoadErrorHandler } from '@sneat/logging';
-import { authRoutes } from '@sneat/auth-ui';
-import { provideEventius } from '@sneat/extension-eventius';
 import { App } from './app/app';
 import { appRoutes } from './app/app.routes';
 import { eventiusAppEnvironmentConfig } from './environments/environment';
@@ -35,7 +32,6 @@ class ErrorLoggerErrorHandler implements ErrorHandler {
 
 bootstrapApplication(App, {
   providers: [
-    provideAnimationsAsync(),
     providePrimeNG({ theme: { preset: Aura } }),
     ...getStandardSneatProviders(eventiusAppEnvironmentConfig),
     // AFTER getStandardSneatProviders so this ErrorHandler wins (last-wins,
@@ -56,13 +52,10 @@ bootstrapApplication(App, {
     // parent space route's :spaceType/:spaceID params (without this, a child
     // route that has its own param does not inherit the parent's).
     provideRouter(
-      [...appRoutes, ...authRoutes],
+      appRoutes,
       withComponentInputBinding(),
       withRouterConfig({ paramsInheritanceStrategy: 'always' }),
     ),
     provideRolesByType(undefined),
-    // Binds the concrete eventius services to their contract tokens so the
-    // shared pages/space-menu (which inject the I*Service tokens) resolve.
-    ...provideEventius(),
   ],
 }).catch((err) => console.error(err));

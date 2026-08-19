@@ -29,6 +29,10 @@ import { SpaceServiceModule } from '@sneat/space-services';
 import { zipMapBriefsWithIDs } from '@sneat/space-models';
 import { ClassName } from '@sneat/ui';
 import { takeUntil } from 'rxjs/operators';
+import { addIcons } from 'ionicons';
+import { listOutline } from 'ionicons/icons';
+
+export const EVENTIUS_SPACE_MENU_ICONS = { listOutline };
 
 // eventius-specific side menu rendered in the space "menu" outlet. Unlike the
 // generic @sneat SpaceMenuComponent (which hardcodes every sneat-app extension —
@@ -67,6 +71,7 @@ export class EventiusSpaceMenuComponent extends SpaceBaseComponent {
 
   constructor() {
     super();
+    addIcons(EVENTIUS_SPACE_MENU_ICONS);
     this.spaceParams.userService.userState
       .pipe(takeUntil(this.destroyed$))
       .subscribe({

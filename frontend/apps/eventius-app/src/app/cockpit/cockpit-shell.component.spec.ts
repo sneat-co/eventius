@@ -1,36 +1,73 @@
+import { Component } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
-import { ActivatedRoute, Router } from '@angular/router';
-import { Subject } from 'rxjs';
+import { Router, provideRouter } from '@angular/router';
+import { providePrimeNG } from 'primeng/config';
+import Aura from '@primeuix/themes/aura';
 import { CockpitShellComponent } from './cockpit-shell.component';
 
+@Component({ template:'' }) class EmptyPage {}
+
 describe('CockpitShellComponent', () => {
-  const events = new Subject<unknown>();
-  const router = { events, url: '/space/company/room/events/cup-2026' };
+  afterEach(() => {
+    document.querySelectorAll('.p-drawer-mask').forEach((element) => element.remove());
+    document.body.classList.remove('p-overflow-hidden');
+  });
+  beforeEach(async () => TestBed.configureTestingModule({
+    imports:[CockpitShellComponent],
+    providers:[providePrimeNG({ theme:{ preset:Aura } }), provideRouter([
+      { path:'r/:token', component:EmptyPage }, { path:'login', component:EmptyPage }, { path:'app', component:EmptyPage },
+      { path:'space/:spaceType/:spaceID/events', component:EmptyPage },
+      { path:'space/:spaceType/:spaceID/events/:eventID', component:EmptyPage },
+      { path:'space/:spaceType/:spaceID/events/:eventID/:action', component:EmptyPage },
+    ])],
+  }).compileComponents());
 
-  beforeEach(async () => TestBed.configureTestingModule({ imports: [CockpitShellComponent], providers: [{ provide: Router, useValue: router }, { provide: ActivatedRoute, useValue: { snapshot: {} } }] }).compileComponents());
+  async function render(url: string) {
+    await TestBed.inject(Router).navigateByUrl(url);
+    const fixture = TestBed.createComponent(CockpitShellComponent); fixture.detectChanges();
+    return fixture;
+  }
 
-  it('renders a non-empty contextual menu for a cold Happening URL', () => {
-    const fixture = TestBed.createComponent(CockpitShellComponent);
-    fixture.detectChanges();
-    expect(fixture.nativeElement.querySelectorAll('nav a').length).toBeGreaterThan(2);
-    expect(fixture.nativeElement.querySelector('[aria-current="page"]')).toBeTruthy();
+  it('uses real router navigation and exposes the exact Space menu with one active item', async () => {
+    const fixture = await render('/space/company/room/events');
+    const text = fixture.nativeElement.querySelector('.desktop-menu').textContent;
+    expect(text).toContain('Dashboard'); expect(text).toContain('Happenings'); expect(text).toContain('Calendar');
+    expect(fixture.nativeElement.querySelectorAll('.desktop-menu [aria-current="page"]')).toHaveLength(1);
+    expect(fixture.nativeElement.querySelector('.desktop-menu [aria-current="page"]').textContent).toContain('Happenings');
   });
 
-  it('does not reserve a private menu for a public RSVP URL', () => {
-    router.url = '/r/opaque-token';
-    const fixture = TestBed.createComponent(CockpitShellComponent);
-    fixture.detectChanges();
-    expect(fixture.nativeElement.querySelector('.cockpit-menu')).toBeNull();
+  it.each([
+    ['/space/company/room/events/cup','Overview'], ['/space/company/room/events/cup/edit','Edit'],
+    ['/space/company/room/events/cup/responses','RSVP & responses'], ['/space/company/room/events/cup/invitees','Guests'],
+  ])('has exactly one active Happening item for %s', async (url, label) => {
+    const fixture = await render(url); const current = fixture.nativeElement.querySelectorAll('.desktop-menu [aria-current="page"]');
+    expect(current).toHaveLength(1); expect(current[0].textContent).toContain(label);
+    expect(fixture.nativeElement.querySelector('.desktop-menu').textContent).toContain('Booking & payment');
   });
 
-  it('opens the narrow-screen drawer and closes it with Escape', () => {
-    router.url = '/space/company/room/events/cup-2026';
-    const fixture = TestBed.createComponent(CockpitShellComponent);
-    fixture.detectChanges();
-    const toggle = fixture.nativeElement.querySelector('.drawer-toggle') as HTMLButtonElement;
-    toggle.click(); fixture.detectChanges();
-    expect(fixture.nativeElement.querySelector('.cockpit-layout').classList).toContain('is-open');
-    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' })); fixture.detectChanges();
-    expect(fixture.nativeElement.querySelector('.cockpit-layout').classList).not.toContain('is-open');
+  it.each(['/r/opaque-token','/login','/app'])('does not expose a private menu on %s', async (url) => {
+    const fixture = await render(url); expect(fixture.nativeElement.querySelector('.cockpit-menu')).toBeNull();
+    expect(fixture.nativeElement.querySelector('.drawer-toggle')).toBeNull();
+  });
+
+  it('uses Prime Drawer, focuses its first link, closes on Escape and restores the trigger', async () => {
+    const fixture = await render('/space/company/room/events/cup');
+    const trigger = fixture.nativeElement.querySelector('button.drawer-toggle') as HTMLElement;
+    fixture.componentInstance.openDrawer(trigger); fixture.detectChanges(); await fixture.whenStable();
+    fixture.componentInstance.focusDrawerFirst(); await new Promise<void>((resolve) => queueMicrotask(() => resolve()));
+    expect(document.activeElement?.textContent).toContain('Happenings');
+    const escape = new KeyboardEvent('keydown',{ key:'Escape', code:'Escape', bubbles:true });
+    Object.defineProperty(escape, 'which', { value:27 });
+    document.dispatchEvent(escape); fixture.detectChanges(); await fixture.whenStable();
+    expect(fixture.componentInstance.drawerOpen()).toBe(false);
+    document.body.querySelector('.p-drawer-mask')?.dispatchEvent(new Event('animationend'));
+    await new Promise<void>((resolve) => queueMicrotask(() => resolve()));
+    expect(document.activeElement).toBe(trigger);
+  });
+
+  it('keeps closed drawer links out of the accessibility tree', async () => {
+    const fixture = await render('/space/company/room/events');
+    expect(fixture.componentInstance.drawerOpen()).toBe(false);
+    expect(document.body.querySelector('.p-drawer')).toBeNull();
   });
 });
