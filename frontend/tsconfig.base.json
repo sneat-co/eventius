@@ -13,7 +13,6 @@
     "lib": ["es2020", "dom"],
     "skipLibCheck": true,
     "skipDefaultLibCheck": true,
-    "baseUrl": ".",
     "paths": {
       "@sneat/extension-eventius": [
         "./libs/extensions/eventius/runtime/src/index.ts"

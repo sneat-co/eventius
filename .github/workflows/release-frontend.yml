@@ -1,0 +1,28 @@
+name: Release Eventius frontend package
+
+on:
+  workflow_dispatch:
+    inputs:
+      package:
+        description: Eventius package to publish
+        required: true
+        type: choice
+        options:
+          - runtime
+          - ui
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-frontend-${{ inputs.package }}
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    uses: sneat-co/cicd/.github/workflows/npm-publish.yml@main
+    with:
+      working-directory: frontend
+      build-command: pnpm nx build ext-eventius-${{ inputs.package }}
+      publish-command: pnpm nx release publish --projects=ext-eventius-${{ inputs.package }}
+    secrets: inherit

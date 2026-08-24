@@ -19,7 +19,7 @@ import {
   IonText,
   IonTitle,
   IonToolbar,
-} from '@ionic/angular/standalone';
+} from '@ionic/angular';
 import {
   EVENT_SERVICE,
   extractErrorMessage,

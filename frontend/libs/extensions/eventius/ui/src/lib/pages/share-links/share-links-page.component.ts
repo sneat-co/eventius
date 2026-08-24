@@ -14,7 +14,7 @@ import {
   IonText,
   IonTitle,
   IonToolbar,
-} from '@ionic/angular/standalone';
+} from '@ionic/angular';
 import {
   extractErrorMessage,
   IInvitation,

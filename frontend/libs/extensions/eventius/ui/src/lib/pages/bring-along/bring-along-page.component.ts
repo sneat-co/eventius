@@ -16,7 +16,7 @@ import {
   IonText,
   IonTitle,
   IonToolbar,
-} from '@ionic/angular/standalone';
+} from '@ionic/angular';
 import {
   BRING_ALONG_SERVICE,
   EVENTIUS_CURRENT_CLAIMANT,
