@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"github.com/dal-go/dalgo/dal"
+	"github.com/dal-go/record"
 )
 
 // eventDBO is the persisted representation of an Event. It is distinct from the
@@ -83,17 +84,17 @@ const (
 
 // eventKey builds the dalgo key for an event at
 // /spaces/{spaceID}/ext/eventius/events/{eventID}.
-func eventKey(spaceID, eventID string) *dal.Key {
-	spaceKey := dal.NewKeyWithID(spacesCollection, spaceID)
-	moduleKey := dal.NewKeyWithParentAndID(spaceKey, extCollection, moduleID)
-	return dal.NewKeyWithParentAndID(moduleKey, eventsCollection, eventID)
+func eventKey(spaceID, eventID string) *record.Key {
+	spaceKey := record.NewKeyWithID(spacesCollection, spaceID)
+	moduleKey := record.NewKeyWithParentAndID(spaceKey, extCollection, moduleID)
+	return record.NewKeyWithParentAndID(moduleKey, eventsCollection, eventID)
 }
 
 // eventsCollectionRef is the dalgo collection ref for a space's events,
 // parented at /spaces/{spaceID}/ext/eventius.
 func eventsCollectionRef(spaceID string) dal.CollectionRef {
-	spaceKey := dal.NewKeyWithID(spacesCollection, spaceID)
-	moduleKey := dal.NewKeyWithParentAndID(spaceKey, extCollection, moduleID)
+	spaceKey := record.NewKeyWithID(spacesCollection, spaceID)
+	moduleKey := record.NewKeyWithParentAndID(spaceKey, extCollection, moduleID)
 	return dal.NewCollectionRef(eventsCollection, "", moduleKey)
 }
 
@@ -119,7 +120,7 @@ func (s *dalgoStore) Update(ctx context.Context, e Event) error {
 func (s *dalgoStore) set(ctx context.Context, e Event, msg string) error {
 	dbo := toDBO(e)
 	return s.db.RunReadwriteTransaction(ctx, func(ctx context.Context, tx dal.ReadwriteTransaction) error {
-		rec := dal.NewRecordWithData(eventKey(e.SpaceID, e.ID), &dbo)
+		rec := record.NewRecordWithData(eventKey(e.SpaceID, e.ID), &dbo)
 		if err := tx.Set(ctx, rec); err != nil {
 			return fmt.Errorf("%s: %w", msg, err)
 		}
@@ -130,9 +131,9 @@ func (s *dalgoStore) set(ctx context.Context, e Event, msg string) error {
 func (s *dalgoStore) Get(ctx context.Context, spaceID, eventID string) (Event, error) {
 	var dbo eventDBO
 	err := s.db.RunReadonlyTransaction(ctx, func(ctx context.Context, tx dal.ReadTransaction) error {
-		rec := dal.NewRecordWithData(eventKey(spaceID, eventID), &dbo)
+		rec := record.NewRecordWithData(eventKey(spaceID, eventID), &dbo)
 		if err := tx.Get(ctx, rec); err != nil {
-			if dal.IsNotFound(err) {
+			if record.IsNotFound(err) {
 				return ErrNotFound
 			}
 			return fmt.Errorf("failed to read event: %w", err)
@@ -151,8 +152,8 @@ func (s *dalgoStore) Get(ctx context.Context, spaceID, eventID string) (Event, e
 func (s *dalgoStore) ListBySpace(ctx context.Context, spaceID string) ([]Event, error) {
 	q := dal.From(eventsCollectionRef(spaceID)).NewQuery().
 		WhereField("spaceID", dal.Equal, spaceID).
-		SelectIntoRecord(func() dal.Record {
-			return dal.NewRecordWithIncompleteKey(eventsCollection, reflect.String, new(eventDBO))
+		SelectIntoRecord(func() record.Record {
+			return record.NewRecordWithIncompleteKey(eventsCollection, reflect.String, new(eventDBO))
 		})
 
 	records, err := dal.ExecuteQueryAndReadAllToRecords(ctx, q, s.db)

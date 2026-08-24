@@ -7,6 +7,7 @@ import (
 	"testing"
 
 	"github.com/dal-go/dalgo/dal"
+	"github.com/dal-go/record"
 	"github.com/sneat-co/eventius/backend/eventius"
 	"github.com/sneat-co/sneat-core-modules/linkage/dbo4linkage"
 	"github.com/sneat-co/sneat-core-modules/spaceus/dbo4spaceus"
@@ -24,7 +25,7 @@ func (p *recordingRSVPPublisher) PublishHostRSVP(_ context.Context, notification
 func TestAttendanceEnricherRecordsEdgeAndPublishesRSVP(t *testing.T) {
 	ctx, db := sneatcoretesting.SetupMemoryDB(t)
 	key := dbo4spaceus.NewSpaceModuleItemKey(coretypes.SpaceID("hostspace"), eventiusExtensionID, eventiusEventsCollection, "event1")
-	entry := dal.NewRecordWithData(key, &dbo4linkage.WithRelatedAndIDsAndUserID{WithRelatedAndIDs: new(dbo4linkage.WithRelatedAndIDs)})
+	entry := record.NewRecordWithData(key, &dbo4linkage.WithRelatedAndIDsAndUserID{WithRelatedAndIDs: new(dbo4linkage.WithRelatedAndIDs)})
 	if err := db.(dal.Setter).Set(ctx, entry); err != nil {
 		t.Fatalf("seed event: %v", err)
 	}
@@ -41,7 +42,7 @@ func TestAttendanceEnricherRecordsEdgeAndPublishesRSVP(t *testing.T) {
 		t.Fatalf("notifications = %+v, want one RSVP notification", publisher.notifications)
 	}
 
-	stored := dal.NewRecordWithData(key, &dbo4linkage.WithRelatedAndIDsAndUserID{WithRelatedAndIDs: new(dbo4linkage.WithRelatedAndIDs)})
+	stored := record.NewRecordWithData(key, &dbo4linkage.WithRelatedAndIDsAndUserID{WithRelatedAndIDs: new(dbo4linkage.WithRelatedAndIDs)})
 	if err := db.Get(ctx, stored); err != nil {
 		t.Fatalf("load enriched event: %v", err)
 	}

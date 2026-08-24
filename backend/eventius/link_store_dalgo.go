@@ -5,6 +5,7 @@ import (
 	"fmt"
 
 	"github.com/dal-go/dalgo/dal"
+	"github.com/dal-go/record"
 )
 
 // Link records live in two top-level collections:
@@ -43,12 +44,12 @@ func (d linkDBO) toLink(token string) Link {
 	}
 }
 
-func linkKey(token string) *dal.Key {
-	return dal.NewKeyWithID(linksCollection, token)
+func linkKey(token string) *record.Key {
+	return record.NewKeyWithID(linksCollection, token)
 }
 
-func linkIndexKey(targetID string) *dal.Key {
-	return dal.NewKeyWithID(linkIndexCollection, targetID)
+func linkIndexKey(targetID string) *record.Key {
+	return record.NewKeyWithID(linkIndexCollection, targetID)
 }
 
 // inviteeTargetID / openTargetID are the deterministic index ids. The eventID
@@ -96,8 +97,8 @@ func (s *dalgoLinkStore) getOrCreate(ctx context.Context, targetID string, dbo l
 	var result Link
 	err := s.db.RunReadwriteTransaction(ctx, func(ctx context.Context, tx dal.ReadwriteTransaction) error {
 		var idx linkIndexDBO
-		idxRec := dal.NewRecordWithData(linkIndexKey(targetID), &idx)
-		if err := tx.Get(ctx, idxRec); err != nil && !dal.IsNotFound(err) {
+		idxRec := record.NewRecordWithData(linkIndexKey(targetID), &idx)
+		if err := tx.Get(ctx, idxRec); err != nil && !record.IsNotFound(err) {
 			return fmt.Errorf("failed to read link index: %w", err)
 		}
 		if idxRec.Exists() {
@@ -106,11 +107,11 @@ func (s *dalgoLinkStore) getOrCreate(ctx context.Context, targetID string, dbo l
 		}
 
 		idx.Token = newToken
-		if err := tx.Set(ctx, dal.NewRecordWithData(linkIndexKey(targetID), &idx)); err != nil {
+		if err := tx.Set(ctx, record.NewRecordWithData(linkIndexKey(targetID), &idx)); err != nil {
 			return fmt.Errorf("failed to persist link index: %w", err)
 		}
 		linkData := dbo
-		if err := tx.Set(ctx, dal.NewRecordWithData(linkKey(newToken), &linkData)); err != nil {
+		if err := tx.Set(ctx, record.NewRecordWithData(linkKey(newToken), &linkData)); err != nil {
 			return fmt.Errorf("failed to persist link: %w", err)
 		}
 		result = dbo.toLink(newToken)
@@ -125,9 +126,9 @@ func (s *dalgoLinkStore) getOrCreate(ctx context.Context, targetID string, dbo l
 func (s *dalgoLinkStore) Resolve(ctx context.Context, token string) (Link, error) {
 	var dbo linkDBO
 	err := s.db.RunReadonlyTransaction(ctx, func(ctx context.Context, tx dal.ReadTransaction) error {
-		rec := dal.NewRecordWithData(linkKey(token), &dbo)
+		rec := record.NewRecordWithData(linkKey(token), &dbo)
 		if err := tx.Get(ctx, rec); err != nil {
-			if dal.IsNotFound(err) {
+			if record.IsNotFound(err) {
 				return ErrLinkNotFound
 			}
 			return fmt.Errorf("failed to read link: %w", err)

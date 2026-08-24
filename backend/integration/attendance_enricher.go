@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"github.com/dal-go/dalgo/dal"
+	"github.com/dal-go/record"
 	"github.com/sneat-co/eventius/backend/eventius"
 	"github.com/sneat-co/sneat-core-modules/linkage/dbo4linkage"
 	"github.com/sneat-co/sneat-core-modules/linkage/facade4linkage"
@@ -61,7 +62,7 @@ func (e *AttendanceEnricher) RecordAttendance(ctx context.Context, req eventius.
 	err = db.RunReadwriteTransaction(ctx, func(ctx context.Context, tx dal.ReadwriteTransaction) error {
 		key := dbo4spaceus.NewSpaceModuleItemKey(spaceID, eventiusExtensionID, eventiusEventsCollection, req.EventID)
 		dbo := &dbo4linkage.WithRelatedAndIDsAndUserID{WithRelatedAndIDs: new(dbo4linkage.WithRelatedAndIDs)}
-		rec := dal.NewRecordWithData(key, dbo)
+		rec := record.NewRecordWithData(key, dbo)
 		if err := tx.Get(ctx, rec); err != nil {
 			return fmt.Errorf("load event record for attendance edge: %w", err)
 		}
