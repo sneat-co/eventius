@@ -18,7 +18,7 @@ import { ErrorLogger, IErrorLogger, SneatApp } from '@sneat/core';
 import { provideEventius } from '@sneat/extension-eventius';
 import { ChunkLoadErrorHandler } from '@sneat/logging';
 import { eventiusAppEnvironmentConfig } from '../environments/environment';
-import { appRoutes } from './app.routes';
+import { appRoutes, fallbackRoute } from './app.routes';
 
 // Uncaught errors must reach the user, not just the console: the standard
 // providers wrap Angular's DEFAULT (console-only) handler with chunk-reload
@@ -56,7 +56,7 @@ export const appConfig: ApplicationConfig = {
     // parent space route's :spaceType/:spaceID params (without this, a child
     // route that has its own param does not inherit the parent's).
     provideRouter(
-      [...appRoutes, ...authRoutes],
+      [...appRoutes, ...authRoutes, fallbackRoute],
       withComponentInputBinding(),
       withRouterConfig({ paramsInheritanceStrategy: 'always' }),
     ),

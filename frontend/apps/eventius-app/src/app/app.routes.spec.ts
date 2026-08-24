@@ -1,4 +1,7 @@
-import { appRoutes } from './app.routes';
+import { TestBed } from '@angular/core/testing';
+import { Auth } from '@angular/fire/auth';
+import { Router } from '@angular/router';
+import { appRoutes, fallbackRoute, requireSignedIn } from './app.routes';
 
 describe('appRoutes', () => {
   it('serves an authenticated home component at the root path', () => {
@@ -12,8 +15,57 @@ describe('appRoutes', () => {
 
   it('guards the root path so unauthenticated users go to login', () => {
     const root = appRoutes.find((r) => r.path === '');
-    expect(root?.canActivate?.length).toBeGreaterThan(0);
-    expect(typeof root?.data?.['authGuardPipe']).toBe('function');
+    expect(root?.canActivate).toEqual([requireSignedIn]);
+  });
+
+  it('redirects an unauthenticated Firebase callback to login without AngularFire AuthGuard', async () => {
+    const router = { parseUrl: vi.fn((url: string) => ({ url })) };
+    TestBed.configureTestingModule({
+      providers: [
+        { provide: Router, useValue: router },
+        {
+          provide: Auth,
+          useValue: {
+            onAuthStateChanged: (next: (user: null) => void) => {
+              next(null);
+              return vi.fn();
+            },
+          },
+        },
+      ],
+    });
+
+    const result = await TestBed.runInInjectionContext(() =>
+      requireSignedIn({} as never, {} as never),
+    );
+
+    expect(router.parseUrl).toHaveBeenCalledWith('/login');
+    expect(result).toEqual({ url: '/login' });
+  });
+
+  it('allows an authenticated Firebase callback without redirecting', async () => {
+    const router = { parseUrl: vi.fn() };
+    TestBed.configureTestingModule({
+      providers: [
+        { provide: Router, useValue: router },
+        {
+          provide: Auth,
+          useValue: {
+            onAuthStateChanged: (next: (user: { uid: string }) => void) => {
+              next({ uid: 'signed-in-user' });
+              return vi.fn();
+            },
+          },
+        },
+      ],
+    });
+
+    const result = await TestBed.runInInjectionContext(() =>
+      requireSignedIn({} as never, {} as never),
+    );
+
+    expect(result).toBe(true);
+    expect(router.parseUrl).not.toHaveBeenCalled();
   });
 
   it('keeps the public RSVP responder route un-gated and top-level', () => {
@@ -41,9 +93,9 @@ describe('appRoutes', () => {
     expect(app?.canActivate?.length).toBeGreaterThan(0);
   });
 
-  it('resolves unknown paths via a trailing catch-all instead of NG04002', () => {
-    const last = appRoutes[appRoutes.length - 1];
-    expect(last.path).toBe('**');
-    expect(last.redirectTo).toBe('app');
+  it('keeps the fallback after appended auth routes so /login is reachable', () => {
+    expect(appRoutes.some((route) => route.path === '**')).toBe(false);
+    expect(fallbackRoute.path).toBe('**');
+    expect(fallbackRoute.redirectTo).toBe('app');
   });
 });

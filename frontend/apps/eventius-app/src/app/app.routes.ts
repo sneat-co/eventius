@@ -1,6 +1,6 @@
-import { Route } from '@angular/router';
-import { AuthGuard } from '@angular/fire/auth-guard';
-import { redirectToLoginIfNotSignedIn } from '@sneat/auth-core';
+import { inject } from '@angular/core';
+import { Auth } from '@angular/fire/auth';
+import { CanActivateFn, Route, Router, UrlTree } from '@angular/router';
 
 // Authenticated home: lists the user's spaces. Unauthenticated visitors are
 // redirected to /login by the auth guard. Served under TWO paths: '' for
@@ -13,9 +13,41 @@ const homePage = () =>
   import('./home/eventius-home-page.component').then(
     (m) => m.EventiusHomePageComponent,
   );
-const homeGuard = {
-  canActivate: [AuthGuard],
-  data: { authGuardPipe: () => redirectToLoginIfNotSignedIn },
+// AngularFire's class AuthGuard invokes user() after the router has left the
+// provider injection context. Its Zone wrapper then re-enters the guard
+// repeatedly in a zoneless app. Register the native Firebase callback while
+// this functional guard still has an injection context instead.
+export const requireSignedIn: CanActivateFn = () => {
+  const auth = inject(Auth);
+  const router = inject(Router);
+
+  return new Promise<boolean | UrlTree>((resolve, reject) => {
+    let unsubscribe: () => void = () => undefined;
+    let resolved = false;
+    unsubscribe = auth.onAuthStateChanged(
+      (user) => {
+        resolved = true;
+        unsubscribe();
+        resolve(user ? true : router.parseUrl('/login'));
+      },
+      reject,
+    );
+    // Firebase schedules the callback asynchronously, but preserving this
+    // fallback makes the guard safe for synchronous test doubles as well.
+    if (resolved) {
+      unsubscribe();
+    }
+  });
+};
+
+const homeGuard = { canActivate: [requireSignedIn] };
+
+// This must be the final route after the auth package's routes. The app config
+// appends authRoutes, including /login, so putting ** in appRoutes would catch
+// /login and repeatedly redirect an unauthenticated visitor back to /app.
+export const fallbackRoute: Route = {
+  path: '**',
+  redirectTo: 'app',
 };
 
 export const appRoutes: Route[] = [
@@ -67,18 +99,7 @@ export const appRoutes: Route[] = [
       import('./my/my-profile-page.component').then(
         (m) => m.MyProfilePageComponent,
       ),
-    canActivate: [AuthGuard],
-    data: {
-      title: 'My profile',
-      authGuardPipe: () => redirectToLoginIfNotSignedIn,
-    },
-  },
-  {
-    // Unknown paths land on the app home instead of throwing NG04002 (the
-    // edge worker serves the SPA shell for ANY non-landing path, so the
-    // router must resolve every URL it can be handed). 'app' (not '') keeps
-    // the URL on a path the worker also serves as SPA on refresh.
-    path: '**',
-    redirectTo: 'app',
+    canActivate: [requireSignedIn],
+    data: { title: 'My profile' },
   },
 ];
