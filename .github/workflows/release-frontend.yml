@@ -12,7 +12,7 @@ on:
           - ui
 
 permissions:
-  contents: read
+  contents: write
 
 concurrency:
   group: release-frontend-${{ inputs.package }}
