@@ -4,7 +4,7 @@ import (
 	"context"
 	"testing"
 
-	"github.com/sneat-co/ext-eventius/backend/facade4eventius"
+	"github.com/sneat-co/sneat-ext-contracts/eventius/facade4eventius"
 	"github.com/sneat-co/sneat-go-core/sneatcoretesting"
 )
 

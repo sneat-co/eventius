@@ -10,8 +10,8 @@ import (
 
 	"github.com/dal-go/dalgo/dal"
 	"github.com/sneat-co/eventius/backend/eventius"
-	"github.com/sneat-co/ext-eventius/backend/facade4eventius"
-	"github.com/sneat-co/ext-eventius/backend/participation"
+	"github.com/sneat-co/sneat-ext-contracts/eventius/facade4eventius"
+	"github.com/sneat-co/sneat-ext-contracts/eventius/participation"
 	"github.com/sneat-co/sneat-go-core/sneatcoretesting"
 )
 

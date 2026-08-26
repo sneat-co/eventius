@@ -8,7 +8,7 @@ import (
 
 	"github.com/dal-go/dalgo/dal"
 	"github.com/dal-go/record"
-	"github.com/sneat-co/ext-eventius/backend/facade4eventius"
+	"github.com/sneat-co/sneat-ext-contracts/eventius/facade4eventius"
 )
 
 const (

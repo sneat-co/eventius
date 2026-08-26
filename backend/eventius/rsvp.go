@@ -5,11 +5,11 @@ import (
 	"errors"
 	"time"
 
-	"github.com/sneat-co/ext-eventius/backend/participation"
+	"github.com/sneat-co/sneat-ext-contracts/eventius/participation"
 )
 
 // RsvpStatus is the responder's answer. It is the shared three-point
-// participation vocabulary (participation.Coarse) from the ext-eventius contract
+// participation vocabulary (participation.Coarse) from the sneat-ext-contracts/eventius
 // module — one vocabulary across the Eventius occasion family (ToGethered,
 // RSVP.express verticals, GameBoard, invitus). It is an alias, not a new type,
 // so the frozen wire values (yes/no/maybe, typespec/api4eventius-rsvp.tsp) are

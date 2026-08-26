@@ -8,8 +8,8 @@ import (
 	"time"
 
 	"github.com/dal-go/dalgo/dal"
-	"github.com/sneat-co/ext-eventius/backend/facade4eventius"
-	"github.com/sneat-co/ext-eventius/backend/participation"
+	"github.com/sneat-co/sneat-ext-contracts/eventius/facade4eventius"
+	"github.com/sneat-co/sneat-ext-contracts/eventius/participation"
 )
 
 // CalendarEventVerifier verifies that a reference is an already-created,
