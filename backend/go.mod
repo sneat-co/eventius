@@ -4,7 +4,7 @@ go 1.27.0
 
 require (
 	github.com/crediterra/money v0.3.5
-	github.com/dal-go/dalgo v0.66.0
+	github.com/dal-go/dalgo v0.66.2
 	github.com/dal-go/record v0.1.3
 	github.com/sneat-co/sneat-core-modules v0.65.13
 	github.com/sneat-co/sneat-ext-contracts/eventius v0.0.6
