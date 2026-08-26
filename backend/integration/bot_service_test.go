@@ -7,9 +7,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/dal-go/dalgo/adapters/dalgo2memory"
 	"github.com/dal-go/dalgo/dal"
 	"github.com/sneat-co/eventius/backend/eventius"
+	"github.com/sneat-co/sneat-go-core/sneatcoretesting"
 )
 
 func TestBotServicePropagatesDatabaseFailure(t *testing.T) {
@@ -41,7 +41,7 @@ func TestBotEventAndRandomID(t *testing.T) {
 }
 
 func TestIssueOpenLinkMintsResolvableHost(t *testing.T) {
-	db := dalgo2memory.NewDB()
+	db := sneatcoretesting.NewMemoryDB()
 	getDB := func(context.Context) (dal.DB, error) { return db, nil }
 
 	service := NewBotService(getDB, nil, nil)

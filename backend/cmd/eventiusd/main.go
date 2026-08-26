@@ -12,10 +12,22 @@ import (
 	"os"
 
 	"github.com/dal-go/dalgo/adapters/dalgo2memory"
+	"github.com/dal-go/dalgo/dal"
 
 	"github.com/sneat-co/eventius/backend/eventius"
 	"github.com/sneat-co/eventius/backend/internal/health"
 )
+
+// eventiusdMemoryDB stands in for the not-yet-implemented Firestore backend
+// (see the TODO in main below). It intentionally calls dalgo2memory.New with
+// an explicit FirestoreProfile rather than sneat-go-core's
+// sneatcoretesting.NewInMemoryTestDB helper: sneatcoretesting is test-only
+// infrastructure (it imports the stdlib "testing" package), and this is
+// production main(), not a _test.go file — pulling test infra into the
+// shipped binary would be wrong even though the emulated backend is the same.
+func eventiusdMemoryDB() dal.DB {
+	return dalgo2memory.New(dalgo2memory.FirestoreProfile())
+}
 
 func main() {
 	addr := os.Getenv("EVENTIUS_ADDR")
@@ -27,7 +39,7 @@ func main() {
 	mux.Handle("GET /health", health.Handler())
 
 	// TODO(eventius-mvp): replace dalgo2memory with a Firestore-backed dalgo DB.
-	db := dalgo2memory.NewDB()
+	db := eventiusdMemoryDB()
 	events := eventius.NewHandler(
 		eventius.NewDalgoStore(db),
 		eventius.NewDalgoInvitationStore(db),
