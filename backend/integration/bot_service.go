@@ -13,7 +13,7 @@ import (
 
 	"github.com/dal-go/dalgo/dal"
 	"github.com/sneat-co/eventius/backend/eventius"
-	"github.com/sneat-co/ext-eventius/backend/botcontract"
+	"github.com/sneat-co/sneat-ext-contracts/eventius/botcontract"
 )
 
 type DBGetter func(context.Context) (dal.DB, error)
