@@ -1,6 +1,6 @@
 import { inject } from '@angular/core';
-import { Auth } from '@angular/fire/auth';
 import { CanActivateFn, Route, Router, UrlTree } from '@angular/router';
+import { SNEAT_FIREBASE_AUTH } from '@sneat/core';
 
 // Authenticated home: lists the user's spaces. Unauthenticated visitors are
 // redirected to /login by the auth guard. Served under TWO paths: '' for
@@ -18,7 +18,7 @@ const homePage = () =>
 // repeatedly in a zoneless app. Register the native Firebase callback while
 // this functional guard still has an injection context instead.
 export const requireSignedIn: CanActivateFn = () => {
-  const auth = inject(Auth);
+  const auth = inject(SNEAT_FIREBASE_AUTH);
   const router = inject(Router);
 
   return new Promise<boolean | UrlTree>((resolve, reject) => {
