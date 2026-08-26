@@ -1,6 +1,6 @@
 import { TestBed } from '@angular/core/testing';
-import { Auth } from '@angular/fire/auth';
 import { Router } from '@angular/router';
+import { SNEAT_FIREBASE_AUTH } from '@sneat/core';
 import { appRoutes, fallbackRoute, requireSignedIn } from './app.routes';
 
 describe('appRoutes', () => {
@@ -24,7 +24,7 @@ describe('appRoutes', () => {
       providers: [
         { provide: Router, useValue: router },
         {
-          provide: Auth,
+          provide: SNEAT_FIREBASE_AUTH,
           useValue: {
             onAuthStateChanged: (next: (user: null) => void) => {
               next(null);
@@ -49,7 +49,7 @@ describe('appRoutes', () => {
       providers: [
         { provide: Router, useValue: router },
         {
-          provide: Auth,
+          provide: SNEAT_FIREBASE_AUTH,
           useValue: {
             onAuthStateChanged: (next: (user: { uid: string }) => void) => {
               next({ uid: 'signed-in-user' });
