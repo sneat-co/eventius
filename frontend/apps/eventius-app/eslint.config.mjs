@@ -16,6 +16,18 @@ export default [
           style: 'camelCase',
         },
       ],
+      'no-restricted-imports': [
+        'error',
+        {
+          paths: [
+            {
+              name: '@ionic/angular',
+              message:
+                'Import Ionic components from focused public subpaths such as @ionic/angular/ion-*; use /common, /provide, or /lazy where applicable.',
+            },
+          ],
+        },
+      ],
       '@angular-eslint/component-selector': [
         'error',
         {
