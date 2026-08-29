@@ -22,18 +22,17 @@ import {
   IRsvpLink,
   LINK_SERVICE,
 } from '@sneat/extension-eventius-contract';
-import * as QRCode from 'qrcode';
+import { toSvg } from 'better-qr';
 
-/** A resolved link plus its rendered QR data URL, shown in the UI. */
+/** A resolved link plus its server-renderable SVG QR data URL. */
 interface IRenderedLink {
   link: IRsvpLink;
   qr: string;
 }
 
 // Host screen to distribute RSVP links: a unique tokenized link + QR per
-// invitation, and one open (shared) event link + QR. QR images are rendered
-// client-side from each link's `url`; links are copied via the Clipboard API.
-// (AC: per-invitee-link-and-qr-issued, open-link-issued-and-anonymous)
+// invitation, and one open (shared) event link + QR. Links are copied via the
+// Clipboard API; SVG QR images are safe to render in browsers and SSR.
 @Component({
   selector: 'eventius-share-links-page',
   templateUrl: './share-links-page.component.html',
@@ -91,12 +90,10 @@ export class ShareLinksPageComponent implements OnInit {
       .issueInviteeLink(this.spaceID(), this.eventID(), invitationID)
       .subscribe({
         next: (link) => {
-          void this.render(link).then((rendered) =>
-            this.inviteeLinks.update((map) => ({
-              ...map,
-              [invitationID]: rendered,
-            })),
-          );
+          this.inviteeLinks.update((map) => ({
+            ...map,
+            [invitationID]: this.render(link),
+          }));
         },
         error: (err: unknown) =>
           this.error.set(extractErrorMessage(err, 'Failed to issue link.')),
@@ -107,7 +104,7 @@ export class ShareLinksPageComponent implements OnInit {
     this.error.set(undefined);
     this.linkService.issueOpenLink(this.spaceID(), this.eventID()).subscribe({
       next: (link) => {
-        void this.render(link).then((rendered) => this.openLink.set(rendered));
+        this.openLink.set(this.render(link));
       },
       error: (err: unknown) =>
         this.error.set(extractErrorMessage(err, 'Failed to issue open link.')),
@@ -118,9 +115,15 @@ export class ShareLinksPageComponent implements OnInit {
     void navigator.clipboard.writeText(url);
   }
 
-  /** Render a QR data URL for the link's `url`. */
-  private async render(link: IRsvpLink): Promise<IRenderedLink> {
-    const qr = await QRCode.toDataURL(link.url);
-    return { link, qr };
+  private render(link: IRsvpLink): IRenderedLink {
+    const svg = toSvg(link.url, {
+      errorCorrectionLevel: 'M',
+      margin: 2,
+      moduleSize: 4,
+    });
+    return {
+      link,
+      qr: `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`,
+    };
   }
 }
