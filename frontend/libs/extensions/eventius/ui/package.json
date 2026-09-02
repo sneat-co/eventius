@@ -21,7 +21,7 @@
     "@sneat/space-services": "^0.27.0",
     "@sneat/ui": "^0.27.0",
     "@sneat/extension-eventius-contract": "^0.0.5 || ^0.0.6",
-    "@sneat/extension-contactus": "0.14.5"
+    "@sneat/extension-contactus": "^0.14.5"
   },
   "sideEffects": false
 }
