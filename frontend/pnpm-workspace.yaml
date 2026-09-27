@@ -48,7 +48,7 @@ overrides:
   http-proxy-middleware: '>=3.0.7'
   piscina: '>=5.2.0'
   webpack-dev-server: '>=5.2.5'
-  js-yaml: '>=4.3.1'
+  js-yaml: ">=4.3.2"
   form-data: '>=4.0.6'
   tar: '>=7.5.19'
   nanoid: '>=3.3.18'
