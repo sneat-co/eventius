@@ -13,8 +13,10 @@ import {
   provideAppInfo,
   provideRolesByType,
 } from '@sneat/app';
+import { SneatApiBaseUrl } from '@sneat/api';
 import { authRoutes } from '@sneat/auth-ui';
 import { ErrorLogger, IErrorLogger, SneatApp } from '@sneat/core';
+import { EVENTIUS_API_BASE_URL } from '@sneat/extension-eventius-contract';
 import { provideEventius } from '@sneat/extension-eventius';
 import { ChunkLoadErrorHandler } from '@sneat/logging';
 import { eventiusAppEnvironmentConfig } from '../environments/environment';
@@ -61,6 +63,14 @@ export const appConfig: ApplicationConfig = {
       withRouterConfig({ paramsInheritanceStrategy: 'always' }),
     ),
     provideRolesByType(undefined),
+    // The Eventius client appends /api4eventius/... to this base. Reuse the
+    // shared Sneat API origin and /v0 prefix so requests reach the backend
+    // instead of falling through the eventius.app SPA worker.
+    {
+      provide: EVENTIUS_API_BASE_URL,
+      deps: [SneatApiBaseUrl],
+      useFactory: (apiBaseUrl: string) => apiBaseUrl.replace(/\/+$/, ''),
+    },
     // Binds the concrete eventius services to their contract tokens so the
     // shared pages/space-menu (which inject the I*Service tokens) resolve.
     ...provideEventius(),

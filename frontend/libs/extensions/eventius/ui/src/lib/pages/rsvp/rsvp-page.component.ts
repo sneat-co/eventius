@@ -39,6 +39,21 @@ interface IRsvpContextWithCapacity extends IRsvpContext {
   readonly confirmedHeadcount?: number;
 }
 
+const INVALID_RSVP_LINK_MESSAGE = 'This RSVP link is invalid.';
+
+/** Keep missing RSVP tokens on the public invalid-link UX. */
+export function getRsvpResolveErrorMessage(err: unknown): string {
+  if (
+    err instanceof HttpErrorResponse &&
+    err.status === 404 &&
+    (err.error as { code?: string } | null)?.code === 'not_found'
+  ) {
+    return INVALID_RSVP_LINK_MESSAGE;
+  }
+
+  return extractErrorMessage(err, INVALID_RSVP_LINK_MESSAGE);
+}
+
 // Public responder RSVP page routed by token (`/r/:token`). On load it resolves
 // the token to show the event title/date/location and whether it's still open.
 // The form captures status (yes/no/maybe), adults & children counts, dietary
@@ -163,8 +178,8 @@ export class RsvpPageComponent implements OnInit {
       },
       error: (err: unknown) => {
         this.loading.set(false);
-        this.errorLogger.logError(err, 'This RSVP link is invalid.');
-        this.error.set(extractErrorMessage(err, 'This RSVP link is invalid.'));
+        this.errorLogger.logError(err, INVALID_RSVP_LINK_MESSAGE);
+        this.error.set(getRsvpResolveErrorMessage(err));
       },
     });
   }
