@@ -44,7 +44,8 @@ overrides:
   '@sneat/space-services': 0.27.6
   '@sneat/ui': 0.27.6
   '@sneat/wizard': 0.27.6
-  undici: '>=8.9.0'
+  'undici@7': ^7.29.1
+  'undici@8': ^8.11.2
   http-proxy-middleware: '>=3.0.7'
   piscina: '>=5.2.0'
   webpack-dev-server: '>=5.2.5'
