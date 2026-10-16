@@ -1,39 +1,23 @@
 {
   "$schema": "node_modules/wrangler/config-schema.json",
-  // Worker name is the product id (eventius) so it is identifiable in the
-  // Cloudflare dashboard and matches the eventius.app domain. KEEP THIS NAME:
-  // the eventius.app Custom Domain is already attached to the "eventius" worker,
-  // so renaming would require re-doing DNS.
   "name": "eventius",
   "compatibility_date": "2026-06-23",
   "workers_dev": true,
-  // Edge router: reserved public paths -> landing; everything else -> the
-  // root-mounted Angular SPA (index.app.html). run_worker_first makes the Worker
-  // authoritative for the split (see worker.js). Mirrors rsvp.express.
-  //
-  // One worker serves the whole eventius.app/* zone: a Workers-static-assets
-  // worker cannot be routed on a path (Cloudflare rejects `eventius.app/app/*`)
-  // and `/*` would collide on the apex, so the split lives in worker.js instead
-  // of a second worker.
-  "main": "worker.js",
+  // Assets-only: NO Worker script. Every request is answered by Cloudflare
+  // static assets (free, never billed against the Workers request quota).
+  // A path with a file gets that file; any other path gets the app SPA shell
+  // dist/index.html (200, URL kept), so the app's routes need no list here.
+  // public/_redirects rewrites exactly `/` to the landing home
+  // (dist/landing.html) and holds the legacy 301s.
   "assets": {
     "directory": "./dist",
-    "binding": "ASSETS",
-    "run_worker_first": true,
-    "not_found_handling": "none"
+    "not_found_handling": "single-page-application"
   },
-  // APEX-ONLY. eventius.app is the single canonical host, attached to this
-  // worker as a Cloudflare **Custom Domain** (Cloudflare manages the proxied
-  // DNS record + TLS cert).
-  //
-  // We deliberately do NOT add a `www.` custom domain here. If you want `www`
-  // to work, add a zone **Redirect Rule** (www -> apex, 301) rather than a
-  // second custom domain (which would serve duplicate content).
-  //
-  // NOTE: attaching/creating a custom domain requires a token with
-  // Zone:DNS:Edit — a plain OAuth/`workers`-only token cannot create them.
-  // Do it once in the Cloudflare dashboard (or with a DNS-scoped token), then
-  // CI keeps the worker in sync.
+  // Hosts are attached as Cloudflare Custom Domains / zone routes (unchanged).
+  // Attaching a custom domain needs a token with Zone:DNS:Edit (done once in
+  // the dashboard). Firebase Auth's /__/* is NOT served here: where a site needs
+  // it, a zone route sends it to the shared sneat-firebase-auth-proxy Worker
+  // (sneat-sites repo). www -> apex, where wanted, is a zone Redirect Rule.
   "routes": [
     { "pattern": "eventius.app", "custom_domain": true }
   ]

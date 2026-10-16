@@ -59,7 +59,7 @@ export const appRoutes: Route[] = [
   },
   {
     // The landing's "Start an event" CTAs target /app (see landings/src/pages
-    // and landings/worker.js). Regression: this path missing threw NG04002 on
+    // and landings/wrangler.jsonc). Regression: this path missing threw NG04002 on
     // every landing→app click by a signed-in user.
     path: 'app',
     pathMatch: 'full',
