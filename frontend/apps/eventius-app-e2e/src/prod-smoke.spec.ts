@@ -18,7 +18,7 @@
 //   PROD_SMOKE_BASE_URL=https://eventius.app \
 //     pnpm exec playwright test --project=prod-smoke
 //
-// See also: landings/worker.js (edge topology contract),
+// See also: landings/public/_redirects + landings/wrangler.jsonc (routing contract),
 //           landings/scripts/post-deploy-smoke.mjs (HTTP-level companion),
 //           frontend/apps/eventius-app/src/app/app.routes.ts (Angular routes).
 
@@ -51,8 +51,8 @@ test('/ serves the Astro landing with correct title and CTA pointing at /app', a
   );
 
   // The landing must NOT contain <eventius-root> — that element only exists in
-  // the Angular SPA shell (index.app.html). Its presence here would mean the
-  // worker is serving the wrong half.
+  // the Angular SPA shell (dist/index.html). Its presence here would mean the
+  // deploy is serving the wrong half.
   await expect(page.locator('eventius-root')).not.toBeAttached();
 
   // CTA anchors on the landing page link to /app (the published entry URL for
@@ -81,7 +81,7 @@ test('/app boots the SPA shell and does not emit NG04002 routing errors', async 
   await page.goto('/app', { waitUntil: 'commit' });
 
   // Angular must bootstrap — the custom element root must appear in the DOM.
-  // The worker serves the Angular SPA shell (index.app.html) for /app; if the
+  // The SPA fallback serves the Angular SPA shell (dist/index.html) for /app; if the
   // landing HTML were served instead, eventius-root would never appear because
   // the landing is a plain Astro page with no Angular custom element.
   await expect(page.locator('eventius-root')).toBeAttached({ timeout: 30_000 });
@@ -120,9 +120,9 @@ test('/definitely-not-a-page gets the SPA shell from worker fallback and client 
   // waiting for the full 'load' event (same Firebase SDK reason as /app).
   await page.goto('/definitely-not-a-page', { waitUntil: 'commit' });
 
-  // Worker fallback: any unknown path must serve the SPA shell, not a 404.
+  // SPA fallback: any unknown path must serve the SPA shell, not a 404.
   // Concretely: the Angular custom element must appear in the DOM, proving the
-  // worker returned index.app.html (the SPA shell) rather than a landing 404.
+  // deploy returned the SPA shell (dist/index.html) rather than a landing 404.
   // The Angular catch-all route `**` → `app` means the client router will
   // eventually redirect to /app once Firebase auth resolves; we can't race that
   // in a headless test, so we assert bootstrap only.

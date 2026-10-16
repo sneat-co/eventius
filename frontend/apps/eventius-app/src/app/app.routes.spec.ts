@@ -83,7 +83,7 @@ describe('appRoutes', () => {
   });
 
   // PUBLISHED-ENTRY CONTRACT: the Astro landing's CTAs link to /app and the
-  // edge worker serves the SPA shell for it (landings/worker.js). Every URL
+  // SPA fallback serves the shell for it (landings/wrangler.jsonc). Every URL
   // published outside the SPA must resolve to a real route — this is the test
   // that was missing when /app threw NG04002 in production.
   it('serves the app home at the published /app entry URL', () => {
