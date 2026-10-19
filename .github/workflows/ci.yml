@@ -98,7 +98,7 @@ jobs:
       # runs the full Go CI above but must not stamp a version.
       disable-version-bumping: ${{ needs.changes.outputs.backend != 'true' }}
       # Measured after the extraction; this floor must only move upward.
-      min_test_coverage_percent: 82
+      min_test_coverage_percent: 100
 
   # REQ peer-range-no-exact-pins: no published libs/**/package.json may
   # declare a bare exact @sneat/* peer/dependency. @nx/angular:package

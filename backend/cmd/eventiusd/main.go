@@ -29,6 +29,11 @@ func eventiusdMemoryDB() dal.DB {
 	return dalgo2memory.New(dalgo2memory.FirestoreProfile())
 }
 
+var (
+	listenAndServe = http.ListenAndServe
+	logFatalf      = log.Fatalf
+)
+
 func main() {
 	addr := os.Getenv("EVENTIUS_ADDR")
 	if addr == "" {
@@ -57,7 +62,7 @@ func main() {
 	events.Register(mux)
 
 	log.Printf("eventiusd listening on %s", addr)
-	if err := http.ListenAndServe(addr, mux); err != nil {
-		log.Fatalf("eventiusd failed: %v", err)
+	if err := listenAndServe(addr, mux); err != nil {
+		logFatalf("eventiusd failed: %v", err)
 	}
 }
