@@ -176,9 +176,14 @@ var testOccurrence = time.Date(2026, 7, 20, 14, 0, 0, 0, time.UTC)
 
 func fixedClock() time.Time { return testNow }
 
-var idCounter int
+var (
+	idCounterMu sync.Mutex
+	idCounter   int
+)
 
 func seqIDGen() string {
+	idCounterMu.Lock()
+	defer idCounterMu.Unlock()
 	idCounter++
 	return fmt.Sprintf("id-%d", idCounter)
 }

@@ -39,6 +39,12 @@ func TestPlatformBookingNotifierErrors(t *testing.T) {
 			t.Fatal("expected error")
 		}
 	})
+	t.Run("not wired", func(t *testing.T) {
+		n := NewPlatformBookingNotifier(nil, nil)
+		if err := n.NotifyBooking(context.Background(), eventius.BookingNotification{SpaceID: "space1"}); err == nil {
+			t.Fatal("expected error")
+		}
+	})
 	t.Run("recipient resolution", func(t *testing.T) {
 		n := NewPlatformBookingNotifier(func(context.Context, string) ([]string, error) { return nil, errors.New("boom") }, func(context.Context, string, eventius.BookingNotification) error { return nil })
 		if err := n.NotifyBooking(context.Background(), eventius.BookingNotification{SpaceID: "vendor"}); err == nil {

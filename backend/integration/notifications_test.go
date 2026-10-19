@@ -37,6 +37,15 @@ func TestRenderHostRSVPNotification(t *testing.T) {
 			}
 		})
 	}
+	t.Run("maybe answer", func(t *testing.T) {
+		got, err := RenderHostRSVPNotification(context.Background(), RSVPNotificationInApp, "Sam", eventius.RsvpMaybe, nil)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if !strings.Contains(got.Text, "maybe") {
+			t.Fatalf("rendered text = %q, want maybe", got.Text)
+		}
+	})
 }
 
 func TestRenderHostRSVPNotificationWithoutGuestName(t *testing.T) {
