@@ -33,6 +33,7 @@
     "@sneat/extension-calendarius-contract": "0.27.8",
     "@sneat/extension-contactus-contract": "0.12.11",
     "@sneat/extension-eventius-contract": "^0.0.8",
+    "@sneat/extension-media-contract": "0.1.1",
     "@sneat/grid": "0.27.41",
     "@sneat/logging": "0.27.41",
     "@sneat/mod-assetus-core": "0.11.0",

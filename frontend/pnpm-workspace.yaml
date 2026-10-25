@@ -35,6 +35,11 @@ overrides:
   '@sneat/extension-calendarius-contract': 0.27.8
   '@sneat/extension-calendarius-internal': 0.27.2
   '@sneat/extension-calendarius-shared': 0.27.2
+  # @sneat/media, @sneat/auth-models, and @sneat/extension-contactus-ui peer
+  # this. Two published contracts declare the peer as workspace:^, which
+  # conflicts with ^0.1.1 and stops pnpm from auto-installing it. Pin it so
+  # the app bundle can resolve mediaURL.
+  '@sneat/extension-media-contract': 0.1.1
   '@sneat/grid': 0.27.41
   '@sneat/logging': 0.27.41
   '@sneat/space-components': 0.27.41
