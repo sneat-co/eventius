@@ -5,27 +5,28 @@ go 1.26.0
 toolchain go1.27.0
 
 require (
-	github.com/crediterra/money v0.3.8
-	github.com/dal-go/dalgo v0.74.1
-	github.com/dal-go/record v0.1.3
+	github.com/crediterra/money v0.4.2
+	github.com/dal-go/dalgo v0.95.1
+	github.com/dal-go/record v0.1.5
 	github.com/sneat-co/sneat-core-modules v0.65.13
-	github.com/sneat-co/sneat-ext-contracts/eventius v0.0.6
-	github.com/sneat-co/sneat-go-core v0.67.2
-	github.com/sneat-co/sneat-translations v0.10.5
+	github.com/sneat-co/sneat-ext-contracts/eventius v0.0.8
+	github.com/sneat-co/sneat-go-core v0.71.11
+	github.com/sneat-co/sneat-translations v0.10.14
 	github.com/strongo/decimal v0.1.2
 	github.com/strongo/i18n v0.8.19
-	github.com/strongo/logus v0.4.3
+	github.com/strongo/logus v0.4.8
 )
 
 require (
-	github.com/RoaringBitmap/roaring/v2 v2.25.0 // indirect
+	github.com/RoaringBitmap/roaring/v2 v2.29.0 // indirect
 	github.com/bits-and-blooms/bitset v1.24.6 // indirect
 	github.com/mschoch/smat v0.2.0 // indirect
 	github.com/sneat-co/sneat-ext-contracts/contactus v0.12.3 // indirect
-	github.com/strongo/analytics v0.2.8 // indirect
-	github.com/strongo/random v0.0.1 // indirect
-	github.com/strongo/slice v0.3.9 // indirect
-	github.com/strongo/strongoapp v0.31.55 // indirect
-	github.com/strongo/validation v0.0.12 // indirect
-	golang.org/x/text v0.41.0 // indirect
+	github.com/strongo/analytics v0.2.10 // indirect
+	github.com/strongo/random v0.0.3 // indirect
+	github.com/strongo/slice v0.3.14 // indirect
+	github.com/strongo/strongoapp v0.31.71 // indirect
+	github.com/strongo/validation v0.0.16 // indirect
+	golang.org/x/sys v0.30.0 // indirect
+	golang.org/x/text v0.43.0 // indirect
 )
