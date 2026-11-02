@@ -13,7 +13,7 @@ require (
 	github.com/sneat-co/sneat-go-core v0.74.1
 	github.com/sneat-co/sneat-translations v0.10.15
 	github.com/strongo/decimal v0.1.5
-	github.com/strongo/i18n v0.8.19
+	github.com/strongo/i18n v0.8.25
 	github.com/strongo/logus v0.4.8
 )
 
