@@ -11,7 +11,7 @@
     "@angular/forms": ">=22.0.0 <23.0.0",
     "@ionic/angular": ">=9.0.0 <10.0.0",
     "rxjs": "^7.0.0",
-    "better-qr": "^0.1.2",
+    "better-qr": "^0.1.2 || ^0.2.0",
     "@sneat/auth-core": "^0.27.0",
     "@sneat/auth-models": "^0.27.0",
     "@sneat/auth-ui": "^0.27.0",
