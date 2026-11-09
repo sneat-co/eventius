@@ -91,6 +91,8 @@ github.com/sneat-co/sneat-translations v0.10.15 h1:4FhuFHmyhyfQcEVxOLvTnCuBMDx3u
 github.com/sneat-co/sneat-translations v0.10.15/go.mod h1:+SCyNKBcECZ8b2aLzfx2l9KMM32WaY5qF1QRbY0H7VU=
 github.com/sneat-co/sneat-translations v0.10.16 h1:/kwFPj/63LjWPOlEJH+3p/fvDnxV2iclavroo2TGTnY=
 github.com/sneat-co/sneat-translations v0.10.16/go.mod h1:+SCyNKBcECZ8b2aLzfx2l9KMM32WaY5qF1QRbY0H7VU=
+github.com/sneat-co/sneat-translations v0.10.17 h1:xS+fVCeC8GFMewsObDgTpghRaFxXKLP8Tmek+CdUgo0=
+github.com/sneat-co/sneat-translations v0.10.17/go.mod h1:+SCyNKBcECZ8b2aLzfx2l9KMM32WaY5qF1QRbY0H7VU=
 github.com/stretchr/testify v1.12.1 h1:EuwCh5fleGS7H32xRwO3wRGT7DxrDhLAT6FF8MpWDWE=
 github.com/stretchr/testify v1.12.1/go.mod h1:MDEgiDPPsNp5cuIrHPPCyornHKgEVbtFUmoNlxoYthg=
 github.com/strongo/analytics v0.2.5 h1:wNobPTa5C9hQUembtVYEXHIGGBWO29H0iUhTicR9CEo=
