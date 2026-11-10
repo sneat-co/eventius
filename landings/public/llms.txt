@@ -1,0 +1,6 @@
+# Eventius
+
+Eventius brings invitations, RSVPs, and shared event planning into one workspace.
+
+- [Eventius](https://eventius.app/)
+- [Tech stack](https://eventius.app/about/tech-stack/): the website, app, and tools behind it.

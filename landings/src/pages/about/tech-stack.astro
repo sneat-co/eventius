@@ -1,0 +1,37 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+
+const url = new URL('/about/tech-stack/', Astro.site).href;
+const schema = { '@context': 'https://schema.org', '@graph': [
+  { '@type': 'AboutPage', name: 'How Eventius is built', url },
+  { '@type': 'BreadcrumbList', itemListElement: [
+    { '@type': 'ListItem', position: 1, name: 'Home', item: new URL('/', Astro.site).href },
+    { '@type': 'ListItem', position: 2, name: 'Tech stack', item: url },
+  ] },
+] };
+---
+
+<BaseLayout title="How Eventius is built — tech stack" description="The website and product technology behind Eventius event planning and RSVPs.">
+  <script type="application/ld+json" set:html={JSON.stringify(schema)} />
+  <section class="section"><div class="container prose">
+    <nav aria-label="Breadcrumb"><a href="/">Home</a> / Tech stack</nav>
+    <p class="eyebrow">Behind the event workspace</p>
+    <h1>How Eventius is built</h1>
+    <p>A tech stack is the tools used to build and run a site and its product. Eventius brings invitations, guest replies, and shared plans into one workspace for real-world events.</p>
+    <h2>This website</h2>
+    <p>Astro builds these public pages as HTML. The build assembles them with the Eventius app, and Cloudflare Workers serves the resulting assets at the same address. An organiser can read about the service and open the workspace without switching sites.</p>
+    <h2>The product</h2>
+    <p>The app uses Angular and Ionic for event planning and guest-facing screens. Its Go backend uses DALgo for data access. Those pieces connect the organiser's plan with the replies and responsibilities that make an event happen.</p>
+    <h2>Our tools used here</h2>
+    <p><a href="https://dalgo.io/">DALgo</a> is a Go dependency of the backend. The repository also uses <a href="https://specscore.md/">SpecScore</a> to keep product specifications alongside code.</p>
+    <p><strong>Related projects:</strong> <a href="https://rsvp.express/about/tech-stack/">RSVP.express</a> is a focused way into guest replies; <a href="https://sneat.co/about/tech-stack/">Sneat Co.</a> connects the wider platform.</p>
+    <p class="back"><a href="/">← Back to Eventius</a></p>
+  </div></section>
+</BaseLayout>
+
+<style>
+  .prose { max-width: 720px; }
+  .prose h1 { font-size: clamp(1.9rem, 5vw, 2.6rem); margin-bottom: var(--space-3); }
+  .prose h2 { font-size: 1.25rem; margin-top: var(--space-4); }
+  .back { margin-top: var(--space-4); font-weight: 600; }
+</style>
