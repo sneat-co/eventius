@@ -8,7 +8,7 @@ require (
 	github.com/crediterra/money v0.4.2
 	github.com/dal-go/dalgo v0.103.1
 	github.com/dal-go/record v0.1.5
-	github.com/sneat-co/sneat-core-modules v0.128.14
+	github.com/sneat-co/sneat-core-modules v0.128.15
 	github.com/sneat-co/sneat-ext-contracts/eventius v0.0.8
 	github.com/sneat-co/sneat-go-core v0.84.2
 	github.com/sneat-co/sneat-translations v0.10.19
@@ -23,7 +23,7 @@ require (
 	github.com/bits-and-blooms/bitset v1.24.6 // indirect
 	github.com/bots-go-framework/bots-fw-store v0.14.2 // indirect
 	github.com/mschoch/smat v0.2.0 // indirect
-	github.com/sneat-co/sneat-ext-contracts/contactus v0.12.14-0.20261127145648-9f65ecb2307c // indirect
+	github.com/sneat-co/sneat-ext-contracts/contactus v0.12.14-0.20261128023036-d99ea8a8d823 // indirect
 	github.com/sneat-co/sneat-ext-contracts/media v0.1.2 // indirect
 	github.com/strongo/analytics v0.2.13 // indirect
 	github.com/strongo/random v0.0.3 // indirect
