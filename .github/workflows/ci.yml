@@ -24,7 +24,7 @@ jobs:
   # backend/v0.8.1 on commit b1d7ce7, a frontend-only release bump.
   changes:
     name: Select changed stacks
-    runs-on: ubuntu-latest
+    runs-on: ${{ fromJSON((github.event.repository.private && vars.CI_RUNS_ON) || '"ubuntu-latest"') }}
     outputs:
       backend: ${{ steps.filter.outputs.backend }}
     steps:
@@ -41,7 +41,7 @@ jobs:
               - '.github/workflows/ci.yml'
 
   architecture:
-    runs-on: ubuntu-latest
+    runs-on: ${{ fromJSON((github.event.repository.private && vars.CI_RUNS_ON) || '"ubuntu-latest"') }}
     steps:
       - uses: actions/checkout@v7
       - name: Enforce implementation dependency direction
@@ -108,7 +108,7 @@ jobs:
   # fleet's Angular NG0201 duplicate-DI-token errors. No install needed:
   # pure JSON parsing of tracked files.
   peer-range-guard:
-    runs-on: ubuntu-latest
+    runs-on: ${{ fromJSON((github.event.repository.private && vars.CI_RUNS_ON) || '"ubuntu-latest"') }}
     steps:
       - uses: actions/checkout@v6
       - run: node frontend/tools/peer-range-guard/check.mjs
