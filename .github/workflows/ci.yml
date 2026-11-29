@@ -99,11 +99,6 @@ jobs:
       disable-version-bumping: ${{ needs.changes.outputs.backend != 'true' }}
       # Measured after the extraction; this floor must only move upward.
       min_test_coverage_percent: 100
-      allowed_imports: |
-        # Existing direct imports of the in-memory DALgo adapter, allowed per package
-        # so a new one still fails (strongo/cicd forbidden_imports).
-        github.com/sneat-co/eventius/backend/cmd/eventiusd github.com/dal-go/dalgo/adapters/dalgo2memory
-
   # REQ peer-range-no-exact-pins: no published libs/**/package.json may
   # declare a bare exact @sneat/* peer/dependency. @nx/angular:package
   # (ng-packagr) copies peerDependencies verbatim into the built dist
