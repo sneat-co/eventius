@@ -10,7 +10,7 @@
     "firebase": "*",
     "rxjs": "^7.0.0",
     "@sneat/api": "^0.27.0",
-    "@sneat/extension-calendarius-contract": "^0.28.0",
+    "@sneat/extension-calendarius-contract": "^0.29.0",
     "@sneat/space-services": "^0.27.0",
     "@sneat/extension-eventius-contract": ">=0.0.8 <0.1.0"
   },
