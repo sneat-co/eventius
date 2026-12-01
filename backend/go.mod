@@ -6,11 +6,11 @@ toolchain go1.27.4
 
 require (
 	github.com/crediterra/money v0.4.2
-	github.com/dal-go/dalgo v0.104.1
+	github.com/dal-go/dalgo v0.104.2
 	github.com/dal-go/record v0.1.5
 	github.com/sneat-co/sneat-core-modules v0.135.3
 	github.com/sneat-co/sneat-ext-contracts/eventius v0.0.9
-	github.com/sneat-co/sneat-go-core v0.87.0
+	github.com/sneat-co/sneat-go-core v0.87.2
 	github.com/sneat-co/sneat-translations v0.11.1
 	github.com/strongo/decimal v0.1.5
 	github.com/strongo/i18n v0.8.27
@@ -28,7 +28,7 @@ require (
 	github.com/strongo/analytics v0.2.13 // indirect
 	github.com/strongo/random v0.0.3 // indirect
 	github.com/strongo/slice v0.3.16 // indirect
-	github.com/strongo/strongoapp v0.31.74 // indirect
+	github.com/strongo/strongoapp v0.31.75 // indirect
 	github.com/strongo/validation v0.0.19 // indirect
 	golang.org/x/sys v0.50.0 // indirect
 	golang.org/x/text v0.44.0 // indirect
