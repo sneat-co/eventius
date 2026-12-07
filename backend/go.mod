@@ -5,13 +5,13 @@ go 1.27.0
 toolchain go1.27.4
 
 require (
-	github.com/crediterra/money v0.4.2
+	github.com/crediterra/money v0.4.3
 	github.com/dal-go/dalgo v0.105.1
 	github.com/dal-go/record v0.1.6-0.20261201094123-a7001b3b931a
-	github.com/sneat-co/sneat-core-modules v0.138.2
+	github.com/sneat-co/sneat-core-modules v0.138.3
 	github.com/sneat-co/sneat-ext-contracts/eventius v0.0.9
-	github.com/sneat-co/sneat-go-core v0.89.1
-	github.com/sneat-co/sneat-translations v0.11.2
+	github.com/sneat-co/sneat-go-core v0.89.2
+	github.com/sneat-co/sneat-translations v0.11.3
 	github.com/strongo/decimal v0.1.5
 	github.com/strongo/i18n v0.8.27
 	github.com/strongo/logus v0.4.9
