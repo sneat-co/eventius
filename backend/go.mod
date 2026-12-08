@@ -6,11 +6,11 @@ toolchain go1.27.4
 
 require (
 	github.com/crediterra/money v0.4.3
-	github.com/dal-go/dalgo v0.105.1
+	github.com/dal-go/dalgo v0.105.2
 	github.com/dal-go/record v0.1.6-0.20261201094123-a7001b3b931a
-	github.com/sneat-co/sneat-core-modules v0.140.0
+	github.com/sneat-co/sneat-core-modules v0.141.1
 	github.com/sneat-co/sneat-ext-contracts/eventius v0.0.9
-	github.com/sneat-co/sneat-go-core v0.89.3
+	github.com/sneat-co/sneat-go-core v0.89.4
 	github.com/sneat-co/sneat-translations v0.11.3
 	github.com/strongo/decimal v0.1.5
 	github.com/strongo/i18n v0.8.27
@@ -18,7 +18,7 @@ require (
 )
 
 require (
-	github.com/RoaringBitmap/roaring/v2 v2.32.1 // indirect
+	github.com/RoaringBitmap/roaring/v2 v2.33.3 // indirect
 	github.com/alexsergivan/transliterator v1.0.1 // indirect
 	github.com/bits-and-blooms/bitset v1.29.0 // indirect
 	github.com/bots-go-framework/bots-fw-store v0.14.2 // indirect
