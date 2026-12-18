@@ -8,8 +8,8 @@ require (
 	github.com/crediterra/money v0.4.3
 	github.com/dal-go/dalgo v0.105.3
 	github.com/dal-go/record v0.1.6-0.20261201094123-a7001b3b931a
-	github.com/sneat-co/sneat-core-modules v0.142.13
-	github.com/sneat-co/sneat-ext-contracts/eventius v0.0.10
+	github.com/sneat-co/sneat-core-modules v0.142.14
+	github.com/sneat-co/sneat-ext-contracts/eventius v0.0.11
 	github.com/sneat-co/sneat-go-core v0.91.5
 	github.com/sneat-co/sneat-translations v0.11.3
 	github.com/strongo/decimal v0.1.5
