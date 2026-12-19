@@ -1,5 +1,5 @@
 ---
-format: https://specscore.md/features-index-specification
+format: https://specscore.org/features-index-specification
 ---
 
 # Features
@@ -20,3 +20,6 @@ feature tree for the eventus-era scope lives in backstage
 ## Open Questions
 
 None at this time.
+
+---
+*This document follows the https://specscore.org/features-index-specification*
