@@ -11,7 +11,7 @@ require (
 	github.com/sneat-co/sneat-core-modules v0.142.17
 	github.com/sneat-co/sneat-ext-contracts/eventius v0.0.11
 	github.com/sneat-co/sneat-go-core v0.91.6
-	github.com/sneat-co/sneat-translations v0.11.4
+	github.com/sneat-co/sneat-translations v0.11.5
 	github.com/strongo/decimal v0.1.5
 	github.com/strongo/i18n v0.8.28
 	github.com/strongo/logus v0.4.10
