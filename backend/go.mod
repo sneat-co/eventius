@@ -8,7 +8,7 @@ require (
 	github.com/crediterra/money v0.4.3
 	github.com/dal-go/dalgo v0.105.4
 	github.com/dal-go/record v0.1.6-0.20261201094123-a7001b3b931a
-	github.com/sneat-co/sneat-core-modules v0.142.22
+	github.com/sneat-co/sneat-core-modules v0.142.23
 	github.com/sneat-co/sneat-ext-contracts/eventius v0.0.11
 	github.com/sneat-co/sneat-go-core v0.91.11
 	github.com/sneat-co/sneat-translations v0.11.6
@@ -28,7 +28,7 @@ require (
 	github.com/strongo/analytics v0.2.16 // indirect
 	github.com/strongo/random v0.0.3 // indirect
 	github.com/strongo/slice v0.3.18 // indirect
-	github.com/strongo/strongoapp v0.31.77 // indirect
+	github.com/strongo/strongoapp v0.31.78 // indirect
 	github.com/strongo/validation v0.0.21 // indirect
 	golang.org/x/sys v0.51.0 // indirect
 	golang.org/x/text v0.45.0 // indirect
