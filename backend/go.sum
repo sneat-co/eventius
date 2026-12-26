@@ -50,8 +50,8 @@ github.com/sneat-co/sneat-ext-contracts/eventius v0.0.12 h1:uqbLG10+vLEsrIu3yb0i
 github.com/sneat-co/sneat-ext-contracts/eventius v0.0.12/go.mod h1:blDhl/PCH4Zt15ekzz2sS2c2fVNwdUtT47fzrMaDD4s=
 github.com/sneat-co/sneat-ext-contracts/media v0.1.2 h1:xskxD0M5c3yiA/GPr12he3XJDbYogjOuB7yB0GDc1FI=
 github.com/sneat-co/sneat-ext-contracts/media v0.1.2/go.mod h1:h9Oe1tfafplZzHu8JhDNmyHkKKiYSP77qKPH6TAFj9k=
-github.com/sneat-co/sneat-go-core v0.93.2 h1:KgghWvv5QwLJlpN0XHRWeqoT2o6D5U3Fk37zc7VKFS8=
-github.com/sneat-co/sneat-go-core v0.93.2/go.mod h1:gCxBHo55tGewDfuI8FFPtfdnNqggFiocTdM8o3u/wbk=
+github.com/sneat-co/sneat-go-core v0.93.3 h1:ScrJ8XEcXUcHHa9LcVmrsOsq+C9cs0xQ7oRcAtBnG9c=
+github.com/sneat-co/sneat-go-core v0.93.3/go.mod h1:gCxBHo55tGewDfuI8FFPtfdnNqggFiocTdM8o3u/wbk=
 github.com/sneat-co/sneat-translations v0.11.6 h1:RDDV6BX0J6RaT6a9W0M/QdRwQsAkViQqu2GZW/Hho5k=
 github.com/sneat-co/sneat-translations v0.11.6/go.mod h1:b0+vLud+lSQboNPaXcWEJ6DFpyZ1SX+OEIMbR0plsTE=
 github.com/stretchr/objx v0.1.0/go.mod h1:HFkY916IF+rwdDfMAkV7OtwuqBVzrE8GR6GFx+wExME=
