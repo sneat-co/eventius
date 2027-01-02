@@ -10,7 +10,7 @@ require (
 	github.com/dal-go/record v0.1.6-0.20261201094123-a7001b3b931a
 	github.com/sneat-co/sneat-core-modules v0.153.0
 	github.com/sneat-co/sneat-ext-contracts/eventius v0.0.13
-	github.com/sneat-co/sneat-go-core v0.95.14
+	github.com/sneat-co/sneat-go-core v0.95.15
 	github.com/sneat-co/sneat-translations v0.11.9
 	github.com/strongo/decimal v0.1.5
 	github.com/strongo/i18n v0.8.29
